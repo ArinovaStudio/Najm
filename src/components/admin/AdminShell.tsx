@@ -56,7 +56,7 @@ const NAV = [
   { title: "Countries", url: "/admin/countries", icon: Globe2 },
   { title: "Cities", url: "/admin/cities", icon: MapPin },
   { title: "Destinations", url: "/admin/destinations", icon: MapPin },
-  { title: "Our Team", url: "/admin/agents", icon: UserRound },
+  { title: "Our Team", url: "/admin/our-team", icon: UserRound },
   { title: "Homepage Search", url: "/admin/search-filters", icon: SlidersHorizontal },
   { title: "Future Projects", url: "/admin/future-projects", icon: Rocket },
   { title: "About & Team", url: "/admin/about", icon: Info },
@@ -79,7 +79,7 @@ function AppSidebar() {
       fetch("/api/admin/requests?type=counts", { cache: "no-store" })
         .then((r) => (r.ok ? r.json() : null))
         .then((d: { counts: { NEW: number } } | null) => d && setNewCount(d.counts.NEW))
-        .catch(() => {});
+        .catch(() => { });
 
     void refresh();
     window.addEventListener("enquiries:changed", refresh);

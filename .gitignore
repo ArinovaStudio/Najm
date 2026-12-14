@@ -47,3 +47,5 @@ dist-ssr/
 src/generated/
 
 *.tsbuildinfo
+
+public/properties/*

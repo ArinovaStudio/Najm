@@ -1,0 +1,209 @@
+import {
+  BadgeCheck,
+  Bath,
+  BedDouble,
+  CarFront,
+  Maximize,
+  MessageCircle,
+  Phone,
+} from "lucide-react";
+import { formatCurrency, type Property } from "@/data/properties";
+import { PropertyCardLink } from "@/components/site/PropertyCardLink";
+import { PropertyCardGallery } from "@/components/site/PropertyCardGallery";
+import { getPropertyCardMeta, moneyUSD } from "@/components/site/property-card-meta";
+
+export function MobilePropertyCard({
+  p,
+  locationBadge = false,
+  cityOnly = false,
+}: {
+  p: Property;
+  locationBadge?: boolean;
+  cityOnly?: boolean;
+}) {
+  const {
+    href,
+    location,
+    details,
+    downPayment,
+    duration,
+    parking,
+    highlights,
+    advisor,
+    phone,
+    whatsapp,
+    message,
+    hasPropertyDetails,
+    hasPaymentDetails,
+    hasHighlights,
+  } = getPropertyCardMeta(p, cityOnly);
+
+  return (
+    <article className="flex w-full flex-col overflow-hidden rounded-[1.35rem] border border-black/[0.06] bg-white p-2.5 shadow-[0_10px_28px_-12px_rgba(0,0,0,0.1)]">
+      <div className="flex items-stretch gap-3">
+        <PropertyCardGallery
+          images={p.images}
+          title={p.title}
+          href={href}
+          showArrows={false}
+          className="min-h-[138px] w-[42%] min-w-[132px] max-w-[164px] shrink-0 self-stretch rounded-xl"
+        >
+          <span
+            className={`pointer-events-none absolute left-2 top-2 z-10 rounded-full px-2.5 py-0.5 text-[10px] font-semibold shadow-sm backdrop-blur-sm ${
+              p.status === "Ready" ? "bg-white/95 text-primary" : "bg-[#F7F3EA]/95 text-[#2F2B1E]"
+            }`}
+          >
+            {p.status === "Off-plan" ? "Off-plan" : "Ready"}
+          </span>
+        </PropertyCardGallery>
+
+        <div className="flex min-w-0 flex-1 flex-col justify-between py-0.5">
+          <div>
+            <div className="flex items-center justify-between gap-1.5">
+              {locationBadge && location ? (
+                <span className="truncate rounded-full bg-[#F6F3EC] px-2.5 py-0.5 text-[10.5px] font-semibold text-primary">
+                  {location}
+                </span>
+              ) : (
+                <span />
+              )}
+              <span className="shrink-0 text-[11px] text-muted-foreground">{p.type}</span>
+            </div>
+
+            <PropertyCardLink href={href} className="mt-2 block">
+              <p className="truncate text-[17px] font-bold leading-none tracking-tight text-primary min-[400px]:text-[18px]">
+                {formatCurrency(p.price, p.currencyCode)}
+              </p>
+              {(!p.currencyCode || p.currencyCode === "SAR") && (
+                <p className="mt-1 truncate text-[11px] leading-tight text-muted-foreground">
+                  {moneyUSD(p.price)}
+                </p>
+              )}
+              <h3 className="mt-1.5 line-clamp-2 text-[14px] font-semibold leading-snug tracking-tight text-foreground min-[400px]:text-[14.5px]">
+                {p.title}
+              </h3>
+              {details?.projectName && (
+                <p className="mt-0.5 line-clamp-1 text-[10.5px] font-medium uppercase tracking-[0.06em] text-muted-foreground">
+                  {details.projectName}
+                </p>
+              )}
+            </PropertyCardLink>
+          </div>
+        </div>
+      </div>
+
+      {hasPropertyDetails && (
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-2.5 gap-y-1 border-t border-black/[0.06] pt-2 text-[11.5px] font-medium text-foreground/85">
+          {p.beds > 0 && (
+            <span className="flex items-center gap-1 whitespace-nowrap">
+              <BedDouble className="h-3.5 w-3.5 shrink-0 text-primary" strokeWidth={1.75} />
+              {p.beds} Beds
+            </span>
+          )}
+          {p.area > 0 && (
+            <span className="flex items-center gap-1 whitespace-nowrap">
+              <Maximize className="h-3.5 w-3.5 shrink-0 text-primary" strokeWidth={1.75} />
+              {p.area} m²
+            </span>
+          )}
+          {p.baths > 0 && (
+            <span className="flex items-center gap-1 whitespace-nowrap">
+              <Bath className="h-3.5 w-3.5 shrink-0 text-primary" strokeWidth={1.75} />
+              {p.baths} Baths
+            </span>
+          )}
+          {typeof parking === "number" && parking > 0 && (
+            <span className="flex items-center gap-1 whitespace-nowrap">
+              <CarFront className="h-3.5 w-3.5 shrink-0 text-primary" strokeWidth={1.75} />
+              {parking} Parking
+            </span>
+          )}
+        </div>
+      )}
+
+      {hasPaymentDetails && (
+        <div className="mt-2 flex items-center overflow-hidden rounded-xl bg-[#F6F3EC] text-center text-[11.5px] font-semibold text-primary">
+          {downPayment && (
+            <span className="flex-1 truncate px-2 py-1.5">{downPayment} Down Payment</span>
+          )}
+          {downPayment && duration && <span className="my-1.5 w-px self-stretch bg-black/10" />}
+          {duration && <span className="flex-1 truncate px-2 py-1.5">{duration}</span>}
+        </div>
+      )}
+
+      {hasHighlights && (
+        <div className="mt-2 flex flex-wrap items-center gap-y-0.5 text-[11.5px] leading-snug text-muted-foreground">
+          {highlights.map((highlight, idx) => (
+            <span key={`${highlight}-${idx}`} className="inline-flex items-center">
+              {idx > 0 && (
+                <span className="mx-1.5 select-none text-muted-foreground/70" aria-hidden="true">
+                  •
+                </span>
+              )}
+              <span>{highlight}</span>
+            </span>
+          ))}
+        </div>
+      )}
+
+      <div className="mt-2.5 flex items-center gap-2 border-t border-black/[0.06] pt-2.5">
+        {advisor ? (
+          <PropertyCardLink
+            href={`/our-team/${advisor.id}`}
+            className="group/advisor flex min-w-0 flex-1 items-center gap-2.5 py-0.5"
+          >
+            {advisor.image ? (
+              <img
+                src={advisor.image}
+                alt={advisor.name}
+                loading="lazy"
+                className="h-8 w-8 shrink-0 rounded-full object-cover"
+              />
+            ) : (
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-[11px] font-semibold text-primary-foreground">
+                {advisor.name.slice(0, 1)}
+              </span>
+            )}
+            <span className="min-w-0 flex-1">
+              <span className="flex items-center gap-1 truncate text-[12.5px] font-semibold leading-tight text-primary group-hover/advisor:underline">
+                {advisor.name}
+                {advisor.verified && (
+                  <BadgeCheck
+                    className="h-3.5 w-3.5 shrink-0"
+                    strokeWidth={1.75}
+                    aria-label="Verified"
+                  />
+                )}
+              </span>
+              <span className="mt-0.5 block truncate text-[11px] leading-tight text-muted-foreground">
+                {advisor.role}
+              </span>
+            </span>
+          </PropertyCardLink>
+        ) : (
+          <span className="flex-1 text-[11.5px] text-muted-foreground">Contact Najm Estates</span>
+        )}
+        {whatsapp && (
+          <a
+            href={`https://wa.me/${whatsapp}?text=${message}`}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={`WhatsApp ${advisor?.name ?? "advisor"} about ${p.title}`}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F6F3EC] text-primary transition-colors hover:bg-primary hover:text-white"
+          >
+            <MessageCircle className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+          </a>
+        )}
+        {phone && (
+          <a
+            href={`tel:${phone}`}
+            aria-label={`Call ${advisor?.name ?? "advisor"}`}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F6F3EC] text-primary transition-colors hover:bg-primary hover:text-white"
+          >
+            <Phone className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+          </a>
+        )}
+      </div>
+    </article>
+  );
+}

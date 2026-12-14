@@ -7,6 +7,7 @@ import type { HomeSearchOptions } from "@/lib/home-search-options";
 import { CATEGORY_GROUPS } from "@/lib/home-search-options";
 import type { Property } from "@/data/properties";
 import { PropertyCard } from "@/components/site/PropertyCard";
+import { MobilePropertyCard } from "@/components/site/MobilePropertyCard";
 import { useReveal } from "@/components/site/motion";
 import {
   AreaRangeFilter,
@@ -66,12 +67,6 @@ function PropertiesPage({ initial }: { initial?: { query: string; data: ListingP
   // const [total, setTotal] = useState(0);
   const [total, setTotal] = useState(initial?.data.total ?? 0);
   const [homeOptions, setHomeOptions] = useState<HomeSearchOptions | null>(null);
-  const [quickDraft, setQuickDraft] = useState({
-    country: "Saudi Arabia",
-    city: "",
-    type: "",
-    budget: "",
-  });
   // const [types, setTypes] = useState<string[]>([]);
   // const [hasMore, setHasMore] = useState(false);
   const [hasMore, setHasMore] = useState(initial?.data.hasMore ?? false);
@@ -105,17 +100,6 @@ function PropertiesPage({ initial }: { initial?: { query: string; data: ListingP
     // router.replace(`/properties${params.size ? `?${params}` : ""}`, { scroll: false });
     window.history.replaceState(null, "", `/properties${params.size ? `?${params}` : ""}`);
   };
-
-  useEffect(() => {
-    const params = new URLSearchParams(queryKey);
-    setQuickDraft({
-      country:
-        params.get("country") || homeOptions?.quickFilters?.countries[0]?.value || "Saudi Arabia",
-      city: params.get("city") || "",
-      type: params.get("type") || "",
-      budget: params.get("budget") || "",
-    });
-  }, [queryKey, homeOptions]);
 
   const fetchPage = useCallback(
     async (page: number, append: boolean, requestId: number) => {
@@ -288,49 +272,40 @@ function PropertiesPage({ initial }: { initial?: { query: string; data: ListingP
     { value: "Ready", label: "Ready" },
     { value: "Off-plan", label: "Off-plan" },
   ];
+  const selectedCountry =
+    search.country && search.country.toLowerCase() !== "all" ? search.country : "";
   const quickFilters = homeOptions?.quickFilters;
   const countries = quickFilters?.countries ?? [];
-  const quickCities =
-    quickDraft.country === "all" ? [] : (quickFilters?.citiesByCountry[quickDraft.country] ?? []);
-  const quickTypes = quickFilters?.propertyTypes ?? [];
-  const quickBudgetCurrency = quickFilters?.budgetCurrencyByCountry[quickDraft.country] ?? "";
-  const locationCities = search.country
-    ? (quickFilters?.citiesByCountry[search.country] ?? [])
+  const countryCities = selectedCountry
+    ? (quickFilters?.citiesByCountry[selectedCountry] ?? [])
     : [];
-  const sidebarBudgetOptions = search.country
+  const quickTypes = quickFilters?.propertyTypes ?? [];
+  const selectedQuickType =
+    quickTypes.find((type) => type.value.toLowerCase() === search.type?.toLowerCase())?.value ??
+    (search.type && search.type.toLowerCase() !== "all" ? search.type : "");
+  const quickTypeOptions =
+    selectedQuickType && !quickTypes.some((type) => type.value === selectedQuickType)
+      ? [{ value: selectedQuickType, label: selectedQuickType }, ...quickTypes]
+      : quickTypes;
+  const countryCurrency = selectedCountry
+    ? (quickFilters?.budgetCurrencyByCountry[selectedCountry] ?? "")
+    : "";
+  const countryBudgetOptions = countryCurrency
     ? budgetOptions.map((option) => ({
         ...option,
-        label: option.label.replace(
-          /\bSAR\b/gi,
-          quickFilters?.budgetCurrencyByCountry[search.country!] ?? "SAR",
-        ),
+        label: option.label.replace(/\bSAR\b/gi, countryCurrency),
       }))
     : budgetOptions;
-  const quickBudgetOptions = quickBudgetCurrency
-    ? budgetOptions.map((option) => ({
-        ...option,
-        label: option.label.replace(/\bSAR\b/gi, quickBudgetCurrency),
-      }))
-    : [];
-  const applyQuickFilters = () => {
-    update({
-      country: quickDraft.country || undefined,
-      city: quickDraft.city || undefined,
-      type: quickDraft.type || undefined,
-      category: undefined,
-      budget: quickBudgetCurrency ? quickDraft.budget || undefined : undefined,
-    });
-  };
 
   return (
-    <main className="px-4 pb-20 pt-28 md:px-6">
-      <div className="mx-auto w-full px-12">
+    <main className="px-3 pb-16 pt-28 sm:px-6 sm:pb-20">
+      <div className="mx-auto w-full lg:px-6 xl:px-12">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div>
             <h1 className="display-xl">
               <span className="fancy">Properties</span>
             </h1>
-            <p className="mt-3 text-base text-muted-foreground">
+            <p className="mt-2 text-sm text-muted-foreground sm:mt-3 sm:text-base">
               {loading
                 ? "Loading properties…"
                 : `${total} curated ${total === 1 ? "residence" : "residences"} across the Kingdom`}
@@ -338,22 +313,21 @@ function PropertiesPage({ initial }: { initial?: { query: string; data: ListingP
           </div>
         </div>
 
-        <div className="mt-6 rounded-[1.5rem] bg-cream p-3 md:p-4">
-          <div className="grid grid-cols-2 gap-2 md:grid-cols-[repeat(4,minmax(0,1fr))_auto] md:items-center">
+        <div className="mt-5 rounded-2xl bg-cream p-2.5 sm:mt-6 sm:rounded-[1.5rem] sm:p-3 md:p-4">
+          <div className="grid grid-cols-2 gap-2 md:grid-cols-4 md:items-center">
             <select
               aria-label="Country"
-              value={quickDraft.country}
+              value={selectedCountry}
               onChange={(event) =>
-                setQuickDraft((current) => ({
-                  ...current,
-                  country: event.target.value,
-                  city: "",
-                  budget: "",
-                }))
+                update({
+                  country: event.target.value || undefined,
+                  city: undefined,
+                  budget: undefined,
+                })
               }
-              className="field min-w-0 bg-background text-sm"
+              className="field min-w-0 truncate bg-background px-3.5 py-2.5 text-[13px] sm:px-5 sm:py-3 sm:text-sm"
             >
-              <option value="all">All Countries</option>
+              <option value="">All Countries</option>
               {countries.map((country) => (
                 <option key={country.value} value={country.value}>
                   {country.label}
@@ -362,15 +336,13 @@ function PropertiesPage({ initial }: { initial?: { query: string; data: ListingP
             </select>
             <select
               aria-label="City"
-              value={quickDraft.city}
-              disabled={quickDraft.country === "all"}
-              onChange={(event) =>
-                setQuickDraft((current) => ({ ...current, city: event.target.value }))
-              }
-              className="field min-w-0 bg-background text-sm disabled:opacity-60"
+              value={search.city ?? ""}
+              disabled={!selectedCountry}
+              onChange={(event) => set("city", event.target.value || undefined)}
+              className="field min-w-0 truncate bg-background px-3.5 py-2.5 text-[13px] disabled:opacity-60 sm:px-5 sm:py-3 sm:text-sm"
             >
               <option value="">All Cities</option>
-              {quickCities.map((city) => (
+              {countryCities.map((city) => (
                 <option key={city.value} value={city.value}>
                   {city.label}
                 </option>
@@ -378,14 +350,17 @@ function PropertiesPage({ initial }: { initial?: { query: string; data: ListingP
             </select>
             <select
               aria-label="Property Type"
-              value={quickDraft.type}
+              value={selectedQuickType}
               onChange={(event) =>
-                setQuickDraft((current) => ({ ...current, type: event.target.value }))
+                update({
+                  type: event.target.value || undefined,
+                  category: undefined,
+                })
               }
-              className="field min-w-0 bg-background text-sm"
+              className="field min-w-0 truncate bg-background px-3.5 py-2.5 text-[13px] sm:px-5 sm:py-3 sm:text-sm"
             >
               <option value="">All Property Types</option>
-              {quickTypes.map((type) => (
+              {quickTypeOptions.map((type) => (
                 <option key={type.value} value={type.value}>
                   {type.label}
                 </option>
@@ -393,36 +368,24 @@ function PropertiesPage({ initial }: { initial?: { query: string; data: ListingP
             </select>
             <select
               aria-label="Budget"
-              value={quickDraft.budget}
-              disabled={!quickBudgetOptions.length}
-              onChange={(event) =>
-                setQuickDraft((current) => ({ ...current, budget: event.target.value }))
-              }
-              className="field min-w-0 bg-background text-sm disabled:opacity-60"
+              value={search.budget ?? ""}
+              onChange={(event) => set("budget", event.target.value || undefined)}
+              className="field min-w-0 truncate bg-background px-3.5 py-2.5 text-[13px] sm:px-5 sm:py-3 sm:text-sm"
             >
-              <option value="">
-                All Budgets{quickBudgetCurrency ? ` (${quickBudgetCurrency})` : ""}
-              </option>
-              {quickBudgetOptions.map((budget) => (
+              <option value="">All Budgets{countryCurrency ? ` (${countryCurrency})` : ""}</option>
+              {countryBudgetOptions.map((budget) => (
                 <option key={budget.value} value={budget.value}>
                   {budget.label}
                 </option>
               ))}
             </select>
-            <button
-              type="button"
-              onClick={applyQuickFilters}
-              className="col-span-2 min-h-11 rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 md:col-span-1"
-            >
-              Show Properties
-            </button>
           </div>
         </div>
-        <div className="mt-3 flex items-center justify-between gap-3 lg:hidden">
+        <div className="mt-3 flex items-center justify-between gap-2.5 lg:hidden">
           <button
             type="button"
             onClick={() => setMobileOpen(true)}
-            className="flex items-center gap-2 rounded-full bg-cream px-4 py-2.5 text-sm"
+            className="flex min-h-10 items-center gap-2 rounded-full bg-cream px-4 py-2 text-[13px] font-medium"
           >
             <SlidersHorizontal className="h-4 w-4" /> All Filters
           </button>
@@ -430,7 +393,7 @@ function PropertiesPage({ initial }: { initial?: { query: string; data: ListingP
             aria-label="Sort by"
             value={sortField}
             onChange={(event) => update({ sort: event.target.value || undefined, dir: undefined })}
-            className="field w-auto bg-cream pr-10 text-sm"
+            className="field min-h-10 w-auto shrink-0 bg-cream px-4 py-2 text-[13px]"
           >
             <option value="">Recommended</option>
             <option value="price">Price</option>
@@ -450,9 +413,9 @@ function PropertiesPage({ initial }: { initial?: { query: string; data: ListingP
           </select>
         </div>
 
-        <div className="mt-4 grid gap-8 lg:grid-cols-[320px_minmax(0,1fr)] lg:gap-10">
+        <div className="mt-4 grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)] lg:gap-10">
           <aside
-            className={`${mobileOpen ? "relative z-10 col-span-full bg-background p-2" : "hidden"} lg:sticky lg:top-28 lg:col-span-1 lg:block lg:self-start`}
+            className={`${mobileOpen ? "relative z-10 col-span-full" : "hidden"} min-w-0 lg:sticky lg:top-28 lg:col-span-1 lg:block lg:self-start`}
           >
             <div className="rounded-[1.75rem] bg-cream p-2 text-foreground">
               {/* <div className="flex items-center justify-between px-3 pb-1 pt-3"><p className="font-sans text-lg font-semibold tracking-tight">Filters</p><div className="flex items-center gap-3">{hasFilters && <button onClick={() => router.replace("/properties", { scroll: false })} className="text-xs text-primary hover:underline">Clear all</button>}<button onClick={() => setMobileOpen(false)} className="lg:hidden" aria-label="Close filters"><X className="h-5 w-5" /></button></div></div> */}
@@ -482,7 +445,7 @@ function PropertiesPage({ initial }: { initial?: { query: string; data: ListingP
                     Country
                     <select
                       aria-label="Filter by country"
-                      value={search.country ?? ""}
+                      value={selectedCountry}
                       onChange={(event) =>
                         update({
                           country: event.target.value || undefined,
@@ -505,14 +468,14 @@ function PropertiesPage({ initial }: { initial?: { query: string; data: ListingP
                     <select
                       aria-label="Filter by city"
                       value={search.city ?? ""}
-                      disabled={!search.country}
+                      disabled={!selectedCountry}
                       onChange={(event) => set("city", event.target.value || undefined)}
                       className="field mt-1 w-full bg-cream text-sm font-normal normal-case tracking-normal disabled:opacity-60"
                     >
                       <option value="">
-                        {search.country ? "All cities" : "Choose a country first"}
+                        {selectedCountry ? "All cities" : "Choose a country first"}
                       </option>
-                      {locationCities.map((city) => (
+                      {countryCities.map((city) => (
                         <option key={city.value} value={city.value}>
                           {city.label}
                         </option>
@@ -541,7 +504,7 @@ function PropertiesPage({ initial }: { initial?: { query: string; data: ListingP
                     className="field w-full bg-cream"
                   >
                     <option value="">All budgets</option>
-                    {sidebarBudgetOptions.map((budget) => (
+                    {countryBudgetOptions.map((budget) => (
                       <option key={budget.value} value={budget.value}>
                         {budget.label}
                       </option>
@@ -619,7 +582,7 @@ function PropertiesPage({ initial }: { initial?: { query: string; data: ListingP
             </div>
           </aside>
 
-          <section>
+          <section className="min-w-0">
             {error && (
               <div
                 role="alert"
@@ -648,13 +611,20 @@ function PropertiesPage({ initial }: { initial?: { query: string; data: ListingP
               </div>
             )}
             {items.length ? (
-              <div className="grid gap-x-7 gap-y-14 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="grid gap-4 sm:grid-cols-2 sm:gap-x-7 sm:gap-y-12 xl:grid-cols-3">
                 {items.map((property) => (
-                  <PropertyCard key={property.id} p={property} locationBadge />
+                  <div key={property.id} className="min-w-0">
+                    <div className="sm:hidden">
+                      <MobilePropertyCard p={property} locationBadge />
+                    </div>
+                    <div className="hidden h-full sm:block">
+                      <PropertyCard p={property} locationBadge />
+                    </div>
+                  </div>
                 ))}
               </div>
             ) : !loading && !error ? (
-              <div className="rounded-[1.5rem] bg-cream p-12 text-center">
+              <div className="rounded-[1.5rem] bg-cream p-8 text-center sm:p-12">
                 <p className="display-md">No matches — yet.</p>
                 <p className="mt-3 text-base text-muted-foreground">
                   Try widening your filters, or ask us about off-market homes.
@@ -662,24 +632,31 @@ function PropertiesPage({ initial }: { initial?: { query: string; data: ListingP
               </div>
             ) : (
               loading && (
-                <div className="grid gap-x-7 gap-y-14 sm:grid-cols-2 xl:grid-cols-3">
+                <div className="grid gap-4 sm:grid-cols-2 sm:gap-x-7 sm:gap-y-12 xl:grid-cols-3">
                   {Array.from({ length: 6 }, (_, index) => (
                     <div
                       key={index}
-                      className="aspect-[4/3.4] animate-pulse rounded-[1.75rem] bg-cream"
+                      className="h-72 animate-pulse rounded-[1.5rem] bg-cream sm:h-auto sm:aspect-[4/3.4] sm:rounded-[1.75rem]"
                     />
                   ))}
                 </div>
               )
             )}
             {showEmpty && recommended.length > 0 && (
-              <div className="mt-14">
+              <div className="mt-10 sm:mt-14">
                 <h2 className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
                   Recommended Properties
                 </h2>
-                <div className="mt-6 grid gap-x-7 gap-y-14 sm:grid-cols-2 xl:grid-cols-3">
+                <div className="mt-4 grid gap-4 sm:mt-6 sm:grid-cols-2 sm:gap-x-7 sm:gap-y-12 xl:grid-cols-3">
                   {recommended.map((property) => (
-                    <PropertyCard key={property.id} p={property} locationBadge />
+                    <div key={property.id} className="min-w-0">
+                      <div className="sm:hidden">
+                        <MobilePropertyCard p={property} locationBadge />
+                      </div>
+                      <div className="hidden h-full sm:block">
+                        <PropertyCard p={property} locationBadge />
+                      </div>
+                    </div>
                   ))}
                 </div>
               </div>

@@ -229,12 +229,12 @@ export function Nav() {
             Knowledge Hub
           </Link>
           <Link
-            href="/agents"
+            href="/our-team"
             onClick={(event) => {
               event.preventDefault();
-              navigateWithLoader("/agents");
+              navigateWithLoader("/our-team");
             }}
-            className={`${link} ${pathname.startsWith("/agents") ? "text-primary" : ""}`}
+            className={`${link} ${pathname.startsWith("/our-team") ? "text-primary" : ""}`}
           >
             Our Team
           </Link>
@@ -467,10 +467,10 @@ export function Nav() {
             Knowledge Hub
           </Link>
           <Link
-            href="/agents"
+            href="/our-team"
             onClick={(event) => {
               event.preventDefault();
-              navigateWithLoader("/agents");
+              navigateWithLoader("/our-team");
             }}
           >
             Our Team
@@ -646,7 +646,7 @@ export function SubscribeSection() {
 
 export function Footer() {
   const data = useFooterData();
-  const isTeamPage = usePathname() === "/agents";
+  const isTeamPage = usePathname() === "/our-team";
 
   const explore = [
     { label: "Home", href: "/" },
@@ -654,7 +654,7 @@ export function Footer() {
     { label: "Investment Vault", href: "/#vault" },
     { label: "Giga Projects", href: "/#projects" },
     { label: "Knowledge Hub", href: "/knowledge" },
-    { label: "Our Team", href: "/agents" },
+    { label: "Our Team", href: "/our-team" },
   ];
   const company = [
     { label: "About us", href: "/about" },

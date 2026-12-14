@@ -275,7 +275,11 @@ export async function queryListingsPage(searchParams: URLSearchParams, isAdmin: 
       skip: (page - 1) * pageSize,
       take: pageSize,
       include: {
-        media: { where: { kind: "IMAGE", status: "READY" }, orderBy: { position: "asc" }, take: 1 },
+        media: {
+          where: { kind: "IMAGE", status: "READY" },
+          orderBy: { position: "asc" },
+          take: 10,
+        },
         agent: true,
       },
     }),
