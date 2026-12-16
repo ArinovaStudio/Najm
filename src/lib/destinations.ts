@@ -2,11 +2,17 @@ import { prisma } from "@/lib/prisma";
 
 export async function getPublicDestinations() {
   const destinations = await prisma.destination.findMany({
-    include: { listings: { where: { status: "LIVE" }, select: { viewCount: true } } },
+    include: {
+      country: { select: { name: true } },
+      city: { select: { name: true } },
+      listings: { where: { status: "LIVE" }, select: { viewCount: true } },
+    },
   });
   return destinations
-    .map(({ listings, ...destination }) => ({
+    .map(({ listings, country, city, ...destination }) => ({
       ...destination,
+      country: country?.name ?? "",
+      city: city?.name ?? "",
       views: listings.reduce((total, listing) => total + listing.viewCount, 0),
       propertyCount: listings.length,
     }))

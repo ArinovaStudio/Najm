@@ -65,20 +65,26 @@ export function Nav() {
   useEffect(() => {
     let active = true;
     fetch("/api/home-search-options", { cache: "no-store" })
-      .then((response) => response.ok ? response.json() as Promise<{
-        quickFilters?: {
-          countries?: { value: string; label: string }[];
-          citiesByCountry?: Record<string, { value: string; label: string }[]>;
-        };
-      }> : Promise.reject())
+      .then((response) =>
+        response.ok
+          ? (response.json() as Promise<{
+              quickFilters?: {
+                countries?: { value: string; label: string }[];
+                citiesByCountry?: Record<string, { value: string; label: string }[]>;
+              };
+            }>)
+          : Promise.reject(),
+      )
       .then((options) => {
         if (active) {
           const countryOptions = options.quickFilters?.countries ?? [];
           const citiesByCountry = options.quickFilters?.citiesByCountry ?? {};
-          setCountries(countryOptions.map(({ label, value }) => ({
-            name: label,
-            cities: (citiesByCountry[value] ?? []).map((city) => city.label),
-          })));
+          setCountries(
+            countryOptions.map(({ label, value }) => ({
+              name: label,
+              cities: (citiesByCountry[value] ?? []).map((city) => city.label),
+            })),
+          );
           setActiveInternationalCountry(countryOptions[0]?.label ?? "");
         }
       })
@@ -183,7 +189,9 @@ export function Nav() {
                           onFocus={() => setActiveInternationalCountry(country.name)}
                           onClick={(event) => {
                             event.preventDefault();
-                            navigateWithLoader(`/properties?country=${encodeURIComponent(country.name)}`);
+                            navigateWithLoader(
+                              `/properties?country=${encodeURIComponent(country.name)}`,
+                            );
                           }}
                           className={`block rounded-lg px-3 py-2.5 text-sm transition-colors hover:bg-cream ${activeInternationalCountry === country.name ? "bg-cream font-medium text-primary" : ""}`}
                         >
@@ -192,21 +200,28 @@ export function Nav() {
                       ))}
                     </div>
                     <div className="pl-1">
-                      <p className="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{activeInternationalCountry || "Cities"}</p>
-                      {countries.find((country) => country.name === activeInternationalCountry)?.cities.length ? (
-                        countries.find((country) => country.name === activeInternationalCountry)!.cities.map((city) => (
-                          <Link
-                            key={city}
-                            href={`/properties?country=${encodeURIComponent(activeInternationalCountry)}&city=${encodeURIComponent(city)}`}
-                            onClick={(event) => {
-                              event.preventDefault();
-                              navigateWithLoader(`/properties?country=${encodeURIComponent(activeInternationalCountry)}&city=${encodeURIComponent(city)}`);
-                            }}
-                            className="block rounded-lg px-3 py-2.5 text-sm transition-colors hover:bg-cream"
-                          >
-                            {city}
-                          </Link>
-                        ))
+                      <p className="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                        {activeInternationalCountry || "Cities"}
+                      </p>
+                      {countries.find((country) => country.name === activeInternationalCountry)
+                        ?.cities.length ? (
+                        countries
+                          .find((country) => country.name === activeInternationalCountry)!
+                          .cities.map((city) => (
+                            <Link
+                              key={city}
+                              href={`/properties?country=${encodeURIComponent(activeInternationalCountry)}&city=${encodeURIComponent(city)}`}
+                              onClick={(event) => {
+                                event.preventDefault();
+                                navigateWithLoader(
+                                  `/properties?country=${encodeURIComponent(activeInternationalCountry)}&city=${encodeURIComponent(city)}`,
+                                );
+                              }}
+                              className="block rounded-lg px-3 py-2.5 text-sm transition-colors hover:bg-cream"
+                            >
+                              {city}
+                            </Link>
+                          ))
                       ) : (
                         <p className="px-3 py-2 text-sm text-muted-foreground">No cities listed</p>
                       )}
@@ -445,7 +460,9 @@ export function Nav() {
                         href={`/properties?country=${encodeURIComponent(country.name)}&city=${encodeURIComponent(city)}`}
                         onClick={(event) => {
                           event.preventDefault();
-                          navigateWithLoader(`/properties?country=${encodeURIComponent(country.name)}&city=${encodeURIComponent(city)}`);
+                          navigateWithLoader(
+                            `/properties?country=${encodeURIComponent(country.name)}&city=${encodeURIComponent(city)}`,
+                          );
                         }}
                       >
                         {city}
@@ -607,19 +624,22 @@ export function SubscribeSection() {
 
   return (
     <section className="px-3 pb-10 pt-24" aria-labelledby="subscribe-heading">
-      <div className="grid gap-8 rounded-[2rem] bg-cream px-6 py-12 md:grid-cols-2 md:items-center md:px-12 md:py-16">
-        <div>
-          <h2 id="subscribe-heading" className="display-lg">
+      <div className="grid min-w-0 gap-8 overflow-hidden rounded-[2rem] bg-cream px-4 py-12 sm:px-6 md:grid-cols-2 md:items-center md:px-12 md:py-16">
+        <div className="min-w-0">
+          <h2
+            id="subscribe-heading"
+            className="display-lg break-words text-[clamp(2.5rem,10vw,4rem)] md:text-[clamp(3rem,5vw,5rem)]"
+          >
             Get private listings <span className="fancy">first</span>
           </h2>
-          <p className="mt-4 max-w-md text-lg text-muted-foreground">
+          <p className="mt-4 max-w-md break-words text-lg text-muted-foreground">
             New private listings and market insights, straight to your inbox.
           </p>
         </div>
 
         <form
           onSubmit={onSubmit}
-          className="flex w-full max-w-xl items-center gap-2 rounded-full bg-background p-1.5 md:justify-self-end"
+          className="flex min-w-0 w-full max-w-xl items-center gap-1.5 rounded-full bg-background p-1.5 md:justify-self-end"
         >
           <input
             type="email"
@@ -629,12 +649,12 @@ export function SubscribeSection() {
             placeholder="Your email address"
             aria-label="Email address"
             maxLength={254}
-            className="min-w-0 flex-1 bg-transparent px-4 text-base outline-none placeholder:text-muted-foreground"
+            className="min-w-0 flex-1 bg-transparent px-3 text-sm outline-none placeholder:text-muted-foreground sm:px-4 sm:text-base"
           />
           <button
             type="submit"
             disabled={busy}
-            className="rounded-full bg-primary px-6 py-3 text-sm text-primary-foreground transition-colors hover:bg-ink disabled:opacity-60"
+            className="shrink-0 rounded-full bg-primary px-4 py-3 text-sm text-primary-foreground transition-colors hover:bg-ink disabled:opacity-60 sm:px-6"
           >
             {busy ? "Subscribing…" : "Subscribe"}
           </button>

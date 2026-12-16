@@ -3,7 +3,7 @@ import Link from "next/link";
 import { DetailLink } from "@/components/site/DetailLink";
 import { LoadingLink } from "@/components/site/LoadingLink";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { ArrowDownRight, ArrowUpRight, MapPin, Plus, Minus, Search, Wallet } from "lucide-react";
 const hero = "/images/heroanother.jpeg";
 const heroCut = "/images/hero2-cut.png";
@@ -18,6 +18,7 @@ import { type PropertyCategoryKey } from "@/lib/property-categories";
 import { PropertyCard } from "@/components/site/PropertyCard";
 import { SectionTitle } from "@/components/site/Layout";
 import { EnquiryForm } from "@/components/site/EnquiryForm";
+import { toListingApiParams } from "@/lib/listing-search-params";
 // import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   HeroDropdown,
@@ -50,7 +51,32 @@ function cleanOptions(options: HeroOption[] | undefined): HeroOption[] {
   });
 }
 
-function Hero() {
+type HomeFilters = {
+  country: string;
+  city: string;
+  type: string;
+  category: PropertyCategoryKey | undefined;
+  budget: string;
+};
+const HomeFiltersContext = createContext<HomeFilters>({
+  country: "",
+  city: "",
+  type: "",
+  category: undefined,
+  budget: "",
+});
+
+function useHomeFilters() {
+  return useContext(HomeFiltersContext);
+}
+
+function Hero({
+  filters,
+  onFilterChange,
+}: {
+  filters: HomeFilters;
+  onFilterChange: (filters: HomeFilters) => void;
+}) {
   const router = useRouter();
   const [homeSearchOptions, setHomeSearchOptions] = useState<HomeSearchOptions>({
     locations: [],
@@ -67,11 +93,8 @@ function Hero() {
     },
   });
 
-  const [country, setCountry] = useState("");
-  const [city, setCity] = useState("");
-  const [type, setType] = useState("");
-  const [category, setCategory] = useState<PropertyCategoryKey | undefined>(undefined);
-  const [budget, setBudget] = useState("");
+  const { country, city, type, category, budget } = filters;
+  const updateFilters = (change: Partial<HomeFilters>) => onFilterChange({ ...filters, ...change });
 
   // Load filter options (unchanged)
   useEffect(() => {
@@ -135,8 +158,7 @@ function Hero() {
               anyLabel="Any country"
               values={country ? [country] : []}
               onChange={(next) => {
-                setCountry(next[0] ?? "");
-                setCity("");
+                updateFilters({ country: next[0] ?? "", city: "" });
               }}
             />
             <HeroDropdown
@@ -147,7 +169,7 @@ function Hero() {
               )}
               anyLabel={country ? "Any city" : "Select country first"}
               values={city ? [city] : []}
-              onChange={(next) => setCity(next[0] ?? "")}
+              onChange={(next) => updateFilters({ city: next[0] ?? "" })}
             />
             <HeroPropertyType
               category={category}
@@ -157,8 +179,7 @@ function Hero() {
                 commercial: cleanOptions(homeSearchOptions[CATEGORY_GROUPS.commercial]),
               }}
               onChange={(nextCategory, nextType) => {
-                setCategory(nextCategory);
-                setType(nextType);
+                updateFilters({ category: nextCategory, type: nextType });
               }}
             />
             <HeroDropdown
@@ -175,7 +196,7 @@ function Hero() {
               }))}
               anyLabel="Any price"
               values={budget ? [budget] : []}
-              onChange={(next) => setBudget(next[0] ?? "")}
+              onChange={(next) => updateFilters({ budget: next[0] ?? "" })}
             />
 
             <button
@@ -241,29 +262,191 @@ type DestinationSummary = {
   description: string;
   views: number;
   propertyCount: number;
+  country?: string;
+  city?: string;
 };
-type FeaturedCity = { id: string; name: string; image: string | null };
+type FeaturedCity = {
+  id: string;
+  name: string;
+  image: string | null;
+  country?: string;
+  featured?: boolean;
+};
 type FeaturedProject = {
   id: string;
   slug: string;
   name: string;
   description: string;
   city: string;
+  country?: string;
+  featured?: boolean;
   image: string | null;
 };
 
+type FeaturedProjectResult = FeaturedProject & { featured: boolean };
+
 function Home() {
   useReveal();
+  const [homeFilters, setHomeFilters] = useState<HomeFilters>({
+    country: "",
+    city: "",
+    type: "",
+    category: undefined,
+    budget: "",
+  });
   const [articles, setArticles] = useState<HomeArticle[]>([]);
   const [articlesLoaded, setArticlesLoaded] = useState(false);
   const [faq, setFaq] = useState<number | null>(0);
   const [featured, setFeatured] = useState<Property[]>([]);
+  const [filteredProperties, setFilteredProperties] = useState<Property[]>([]);
   const [featuredProjects, setFeaturedProjects] = useState<FeaturedProject[]>([]);
   const [featuredCities, setFeaturedCities] = useState<FeaturedCity[]>([]);
   const [topDestinations, setTopDestinations] = useState<DestinationSummary[]>([]);
   const [vault, setVault] = useState<AdminProperty[]>([]);
+  const { country, city, type, category, budget } = homeFilters;
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    setHomeFilters({
+      country: params.get("country") ?? "",
+      city: params.get("city") ?? "",
+      type: params.get("type") ?? "",
+      category: (params.get("category") as PropertyCategoryKey | null) ?? undefined,
+      budget: params.get("budget") ?? "",
+    });
+  }, []);
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (country) params.set("country", country);
+    if (city) params.set("city", city);
+    if (type) params.set("type", type);
+    if (category) params.set("category", category);
+    if (budget) params.set("budget", budget);
+    const query = params.toString();
+    window.history.replaceState(null, "", query ? `/?${query}` : "/");
+  }, [country, city, type, category, budget]);
+  const budgetBounds = budget.split("-").map(Number);
+  const matchesBudget = (item: Property) => {
+    if (!budget || budgetBounds.length !== 2) return true;
+    const [minimum, maximum] = budgetBounds;
+    return item.price >= (minimum ?? 0) && item.price <= (maximum ?? Number.POSITIVE_INFINITY);
+  };
+  const matchesLocation = (item: { city?: string; country?: string }, exactCity: boolean) => {
+    if (exactCity && city && item.city?.toLowerCase() !== city.toLowerCase()) return false;
+    if (country && item.country && item.country.toLowerCase() !== country.toLowerCase())
+      return false;
+    return true;
+  };
+  const matchesType = (item: { type?: string }) => {
+    const itemType = item.type?.toLowerCase() ?? "";
+    if (type && !itemType.includes(type.toLowerCase())) return false;
+    if (category && itemType && category === "commercial" && !itemType.includes("commercial"))
+      return false;
+    if (category && itemType && category === "residential" && itemType.includes("commercial"))
+      return false;
+    return true;
+  };
+  const sameCountry = (item: { country?: string }) =>
+    !country || item.country?.toLowerCase() === country.toLowerCase();
+  const sameCity = (item: { city?: string }) =>
+    !city || item.city?.toLowerCase() === city.toLowerCase();
+  const filteredFeatured = featured.filter(
+    (item) => matchesLocation(item, Boolean(city)) && matchesType(item) && matchesBudget(item),
+  );
+  const regularProperties = filteredProperties.filter(
+    (item) => !item.featured && item.featuredPlacement !== "PROJECTS",
+  );
+  const featuredProperties = (filteredFeatured.length ? filteredFeatured : regularProperties).slice(
+    0,
+    3,
+  );
+  const countryCities = featuredCities.filter(sameCountry);
+  const renderCities = (
+    city
+      ? countryCities.filter((item) => item.name.toLowerCase() === city.toLowerCase())
+      : countryCities.filter((item) => item.featured)
+  ).slice(0, 4);
+  const projectLocationMatches = (item: { city: string; country?: string }) => {
+    if (city && item.city.toLowerCase() !== city.toLowerCase()) return false;
+    return !country || !item.country || item.country.toLowerCase() === country.toLowerCase();
+  };
+  const countryScopedProjects = featuredProjects.filter(sameCountry);
+  const cityScopedProjects = countryScopedProjects.filter(sameCity);
+  const cityFeaturedProjects = cityScopedProjects.filter((project) => project.featured);
+  const matchingAnyProjects = filteredProperties
+    .filter((property) => projectLocationMatches(property) && property.details?.projectName)
+    .map((property) => ({
+      id: property.id,
+      slug: property.id,
+      name: property.details!.projectName!,
+      description: property.description,
+      city: property.city,
+      country: property.country,
+      image: property.images[0] ?? null,
+    }));
+  const matchingFeaturedPropertyProjects = filteredProperties
+    .filter((property) => property.featured && property.featuredPlacement === "PROJECTS")
+    .map((property) => ({
+      id: property.id,
+      slug: property.id,
+      name: property.details?.projectName || property.title,
+      description: property.description,
+      city: property.city,
+      country: property.country,
+      image: property.images[0] ?? null,
+    }));
+  const visibleProjects = (
+    city
+      ? featuredProjects.length
+        ? featuredProjects
+        : matchingFeaturedPropertyProjects.length
+          ? matchingFeaturedPropertyProjects
+          : matchingAnyProjects
+      : country
+        ? featuredProjects.length
+          ? featuredProjects
+          : matchingFeaturedPropertyProjects.length
+            ? matchingFeaturedPropertyProjects
+            : matchingAnyProjects
+        : featuredProjects.filter((project) => project.featured)
+  ).slice(0, 3);
+  const countryDestinations = topDestinations.filter(sameCountry);
+  const cityDestinations = countryDestinations.filter((destination) => sameCity(destination));
+  const renderDestinations = (
+    city && cityDestinations.length ? cityDestinations : countryDestinations
+  ).slice(0, 6);
 
-  const featuredProperties = featured.slice(0, 3);
+  const filterQuery = new URLSearchParams();
+  if (country) filterQuery.set("country", country);
+  if (city) filterQuery.set("city", city);
+  if (type) filterQuery.set("type", type);
+  if (category) filterQuery.set("category", category);
+  if (budget) filterQuery.set("budget", budget);
+  const filterKey = filterQuery.toString();
+
+  useEffect(() => {
+    if (!filterKey) {
+      setFilteredProperties([]);
+      return;
+    }
+    let cancelled = false;
+    setFilteredProperties([]);
+    const params = toListingApiParams(filterKey, 1, 100);
+    void fetch(`/api/listings?${params.toString()}`, { cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Could not load filtered properties.");
+        return response.json() as Promise<{ items?: Property[] } | Property[]>;
+      })
+      .then((result) => {
+        if (!cancelled)
+          setFilteredProperties(
+            Array.isArray(result) ? result : Array.isArray(result.items) ? result.items : [],
+          );
+      })
+      .catch((error) => console.error("Filtered homepage properties could not be loaded", error));
+    return () => {
+      cancelled = true;
+    };
+  }, [filterKey]);
 
   useEffect(() => {
     let cancelled = false;
@@ -284,9 +467,17 @@ function Home() {
     };
   }, []);
 
+  const sectionParams = new URLSearchParams();
+  if (country) sectionParams.set("country", country);
+  if (city) sectionParams.set("city", city);
+  if (type) sectionParams.set("type", type);
+  if (category) sectionParams.set("category", category);
+  if (budget) sectionParams.set("budget", budget);
+  const sectionQuery = sectionParams.toString();
+
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/listings/featured", { cache: "no-store" })
+    fetch(`/api/listings/featured${filterKey ? `?${filterKey}` : ""}`, { cache: "no-store" })
       .then(async (response) => {
         if (!response.ok) throw new Error("Could not load properties.");
         return response.json() as Promise<Property[]>;
@@ -298,27 +489,69 @@ function Home() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [filterKey]);
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/projects/featured", { cache: "no-store" })
-      .then(async (response) => {
+    const loadProjects = async () => {
+      const request = async (params: URLSearchParams) => {
+        const response = await fetch(`/api/projects/featured?${params}`, { cache: "no-store" });
         if (!response.ok) throw new Error("Could not load featured projects.");
-        return response.json() as Promise<FeaturedProject[]>;
-      })
-      .then((projects) => {
-        if (!cancelled && Array.isArray(projects)) setFeaturedProjects(projects.slice(0, 3));
-      })
-      .catch((error) => console.error("Homepage featured projects could not be loaded", error));
+        return (await response.json()) as FeaturedProjectResult[];
+      };
+
+      try {
+        const cityParams = new URLSearchParams();
+        if (country) cityParams.set("country", country);
+        if (city) cityParams.set("city", city);
+        const cityResults = await request(cityParams);
+        const cityMatches = city
+          ? cityResults.filter((project) => project.city.toLowerCase() === city.toLowerCase())
+          : cityResults;
+        const cityFeatured = cityMatches.filter((project) => project.featured);
+
+        if (!city || cityFeatured.length) {
+          if (!cancelled)
+            setFeaturedProjects(
+              city
+                ? cityFeatured
+                : cityResults.some((project) => project.featured)
+                  ? cityResults.filter((project) => project.featured)
+                  : cityResults,
+            );
+          return;
+        }
+
+        const countryParams = new URLSearchParams();
+        if (country) countryParams.set("country", country);
+        const countryResults = await request(countryParams);
+        const countryFeatured = countryResults.filter((project) => project.featured);
+        const cityNormal = cityMatches.filter((project) => !project.featured);
+        const countryNormal = countryResults.filter((project) => !project.featured);
+        const fallback = countryFeatured.length
+          ? countryFeatured
+          : cityNormal.length
+            ? cityNormal
+            : countryNormal;
+        if (!cancelled) setFeaturedProjects(fallback.length ? fallback : cityMatches);
+      } catch (error) {
+        if (!cancelled) console.error("Homepage featured projects could not be loaded", error);
+      }
+    };
+    void loadProjects();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [country, city]);
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/locations/featured", { cache: "no-store" })
+    const params = new URLSearchParams();
+    if (country) params.set("country", country);
+    if (city) params.set("includeAll", "1");
+    fetch(`/api/locations/featured${params.size ? `?${params}` : ""}`, {
+      cache: "no-store",
+    })
       .then(async (response) => {
         if (!response.ok) throw new Error("Could not load featured cities.");
         return response.json() as Promise<FeaturedCity[]>;
@@ -330,12 +563,15 @@ function Home() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [country, city]);
 
   useEffect(() => {
     let cancelled = false;
 
-    fetch("/api/destinations?limit=6")
+    fetch(
+      `/api/destinations?limit=6${country || city ? `&${new URLSearchParams({ ...(country ? { country } : {}), ...(city ? { city } : {}) })}` : ""}`,
+      { cache: "no-store" },
+    )
       .then(async (response) => {
         if (!response.ok) throw new Error("Could not load destinations.");
         return response.json() as Promise<DestinationSummary[]>;
@@ -348,7 +584,7 @@ function Home() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [country, city]);
 
   // useEffect(() => {
   //   let cancelled = false;
@@ -388,10 +624,11 @@ function Home() {
 
   return (
     <main className="w-full overflow-x-clip">
-      <Hero />
+      <HomeFiltersContext.Provider value={homeFilters}>
+        <Hero filters={homeFilters} onFilterChange={setHomeFilters} />
 
-      {/* Featured */}
-      {/* <section id="featured" className="scroll-mt-24 px-6 py-20">
+        {/* Featured */}
+        {/* <section id="featured" className="scroll-mt-24 px-6 py-20">
         <div className="mx-auto max-w-[1400px]">
           <div className="flex flex-wrap items-end justify-between gap-8">
             <SectionTitle word="Featured" rest=" homes" eyebrow="Hand-picked this season" />
@@ -405,152 +642,166 @@ function Home() {
         </div>
       </section> */}
 
-      {/* Featured cities */}
-      {featuredCities.length > 0 && (
-        <section id="featured-cities" className="scroll-mt-24 px-6 py-20">
-          <div className="mx-auto max-w-[1400px]">
-            <div className="flex flex-wrap items-end justify-between gap-8">
-              <SectionTitle
-                word="Featured"
-                rest=" cities"
-                eyebrow="Explore our featured destinations"
-              />
-              {/* <Link href="/properties" className="flex items-center gap-2 text-lg hover:text-primary" data-reveal>
+        {/* Featured cities */}
+        {(country || city || renderCities.length > 0) && (
+          <section id="featured-cities" className="scroll-mt-24 px-6 py-20">
+            <div className="mx-auto max-w-[1400px]">
+              <div className="flex flex-wrap items-end justify-between gap-8">
+                <SectionTitle
+                  word="Featured"
+                  rest=" cities"
+                  eyebrow="Explore our featured destinations"
+                />
+                {/* <Link href="/properties" className="flex items-center gap-2 text-lg hover:text-primary" data-reveal>
               Explore properties <ArrowUpRight className="h-5 w-5" />
             </Link> */}
+              </div>
+              {renderCities.length ? (
+                <div className="mt-16 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                  {renderCities.map((city, index) => (
+                    <LoadingLink
+                      key={city.id}
+                      href={`/properties?${new URLSearchParams({ ...(country ? { country } : {}), city: city.name }).toString()}`}
+                      className="group relative block aspect-[5/6] overflow-hidden rounded-[1.75rem] bg-secondary"
+                      data-reveal
+                    >
+                      {city.image ? (
+                        <img
+                          src={city.image}
+                          alt={city.name}
+                          loading="lazy"
+                          className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.06]"
+                        />
+                      ) : (
+                        <div className="flex h-full items-center justify-center bg-gradient-to-br from-primary/20 via-cream to-secondary">
+                          <MapPin className="h-10 w-10 text-primary" />
+                        </div>
+                      )}
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute right-5 top-0 text-9xl font-bold leading-none text-white/20 sm:text-9xl"
+                      >
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
+                      <div className="absolute inset-x-5 bottom-5 flex items-end justify-between gap-3 text-white">
+                        <h3 className="text-2xl font-medium tracking-tight">{city.name}</h3>
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/90 text-foreground transition-transform group-hover:-translate-y-1 group-hover:translate-x-1">
+                          <ArrowUpRight className="h-5 w-5" />
+                        </span>
+                      </div>
+                    </LoadingLink>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-8 text-muted-foreground">
+                  No featured cities found for this location.
+                </p>
+              )}
             </div>
-            <div className="mt-16 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-              {featuredCities.map((city, index) => (
+          </section>
+        )}
+
+        {/* Featured properties */}
+        {(country || city || type || budget || featuredProperties.length > 0) && (
+          <section id="featured-properties" className="scroll-mt-24 px-6 py-20">
+            <div className="mx-auto max-w-[1400px]">
+              <div className="flex flex-wrap items-end justify-between gap-8">
+                <SectionTitle
+                  word="Featured"
+                  rest=" properties"
+                  eyebrow="Hand-picked homes and land"
+                />
                 <LoadingLink
-                  key={city.id}
-                  href={`/properties?city=${encodeURIComponent(city.name)}`}
-                  className="group relative block aspect-[5/6] overflow-hidden rounded-[1.75rem] bg-secondary"
+                  href={sectionQuery ? `/properties?${sectionQuery}` : "/properties"}
+                  className="flex items-center gap-2 text-lg hover:text-primary"
                   data-reveal
                 >
-                  {city.image ? (
-                    <img
-                      src={city.image}
-                      alt={city.name}
-                      loading="lazy"
-                      className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.06]"
-                    />
-                  ) : (
-                    <div className="flex h-full items-center justify-center bg-gradient-to-br from-primary/20 via-cream to-secondary">
-                      <MapPin className="h-10 w-10 text-primary" />
-                    </div>
-                  )}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute right-5 top-0 text-9xl font-bold leading-none text-white/20 sm:text-9xl"
-                  >
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                  <div className="absolute inset-x-5 bottom-5 flex items-end justify-between gap-3 text-white">
-                    <h3 className="text-2xl font-medium tracking-tight">{city.name}</h3>
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/90 text-foreground transition-transform group-hover:-translate-y-1 group-hover:translate-x-1">
-                      <ArrowUpRight className="h-5 w-5" />
-                    </span>
-                  </div>
+                  View all properties <ArrowUpRight className="h-5 w-5" />
                 </LoadingLink>
-              ))}
+              </div>
+              {featuredProperties.length ? (
+                <div className="mt-16 grid gap-x-7 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
+                  {featuredProperties.map((p) => (
+                    <PropertyCard key={`property-${p.id}`} p={p} locationBadge showPaymentSummary />
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-8 text-muted-foreground">No matching properties found.</p>
+              )}
             </div>
-          </div>
-        </section>
-      )}
+          </section>
+        )}
 
-      {/* Featured properties */}
-      {featuredProperties.length > 0 && (
-        <section id="featured-properties" className="scroll-mt-24 px-6 py-20">
-          <div className="mx-auto max-w-[1400px]">
-            <div className="flex flex-wrap items-end justify-between gap-8">
-              <SectionTitle
-                word="Featured"
-                rest=" properties"
-                eyebrow="Hand-picked homes and land"
-              />
-              <LoadingLink
-                href="/properties"
-                className="flex items-center gap-2 text-lg hover:text-primary"
-                data-reveal
-              >
-                View all properties <ArrowUpRight className="h-5 w-5" />
-              </LoadingLink>
-            </div>
-            <div className="mt-16 grid gap-x-7 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
-              {featuredProperties.map((p) => (
-                <PropertyCard key={`property-${p.id}`} p={p} locationBadge showPaymentSummary />
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* Featured projects */}
-      {featuredProjects.length > 0 && (
-        <section id="featured-projects" className="scroll-mt-24 px-6 py-20">
-          <div className="mx-auto max-w-[1400px]">
-            <div className="flex flex-wrap items-end justify-between gap-8">
-              <SectionTitle
-                word="Featured"
-                rest=" projects"
-                eyebrow="Discover our featured developments"
-              />
-              <LoadingLink
-                href="/projects"
-                className="flex items-center gap-2 text-lg hover:text-primary"
-                data-reveal
-              >
-                All projects <ArrowUpRight className="h-5 w-5" />
-              </LoadingLink>
-            </div>
-            <div className="mt-16 grid gap-x-7 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
-              {featuredProjects.map((project) => (
-                <DetailLink
-                  key={project.id}
-                  href={`/projects/${project.slug}`}
-                  className="group relative block aspect-[5/3] overflow-hidden rounded-[1.75rem] bg-cream shadow-sm"
+        {/* Featured projects */}
+        {(country || city || visibleProjects.length > 0) && (
+          <section id="featured-projects" className="scroll-mt-24 px-6 py-20">
+            <div className="mx-auto max-w-[1400px]">
+              <div className="flex flex-wrap items-end justify-between gap-8">
+                <SectionTitle
+                  word="Featured"
+                  rest=" projects"
+                  eyebrow="Discover our featured developments"
+                />
+                <LoadingLink
+                  href={sectionQuery ? `/projects?${sectionQuery}` : "/projects"}
+                  className="flex items-center gap-2 text-lg hover:text-primary"
+                  data-reveal
                 >
-                  {project.image ? (
-                    <img
-                      src={project.image}
-                      alt={project.name}
-                      loading="lazy"
-                      className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
-                    />
-                  ) : (
-                    <div className="flex h-full items-center justify-center bg-gradient-to-br from-primary/20 via-cream to-secondary">
-                      <MapPin className="h-10 w-10 text-primary" />
-                    </div>
-                  )}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
-                  <div className="absolute inset-x-5 bottom-5 flex items-end justify-between gap-3 text-white">
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-white/80">
-                        {project.city || "Featured project"}
-                      </p>
-                      <h3 className="mt-1 line-clamp-1 text-2xl font-medium tracking-tight">
-                        {project.name}
-                      </h3>
-                      {/* {project.description && (
+                  All projects <ArrowUpRight className="h-5 w-5" />
+                </LoadingLink>
+              </div>
+              {visibleProjects.length ? (
+                <div className="mt-16 grid gap-x-7 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
+                  {visibleProjects.map((project) => (
+                    <DetailLink
+                      key={project.id}
+                      href={`/projects/${project.slug}`}
+                      className="group relative block aspect-[5/3] overflow-hidden rounded-[1.75rem] bg-cream shadow-sm"
+                    >
+                      {project.image ? (
+                        <img
+                          src={project.image}
+                          alt={project.name}
+                          loading="lazy"
+                          className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
+                        />
+                      ) : (
+                        <div className="flex h-full items-center justify-center bg-gradient-to-br from-primary/20 via-cream to-secondary">
+                          <MapPin className="h-10 w-10 text-primary" />
+                        </div>
+                      )}
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
+                      <div className="absolute inset-x-5 bottom-5 flex items-end justify-between gap-3 text-white">
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-white/80">
+                            {project.city || "Featured project"}
+                          </p>
+                          <h3 className="mt-1 line-clamp-1 text-2xl font-medium tracking-tight">
+                            {project.name}
+                          </h3>
+                          {/* {project.description && (
                         <p className="mt-1 line-clamp-2 text-sm text-white/85">
                           {project.description}
                         </p>
                       )} */}
-                    </div>
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/90 text-foreground transition-transform group-hover:-translate-y-1 group-hover:translate-x-1">
-                      <ArrowUpRight className="h-5 w-5" />
-                    </span>
-                  </div>
-                </DetailLink>
-              ))}
+                        </div>
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/90 text-foreground transition-transform group-hover:-translate-y-1 group-hover:translate-x-1">
+                          <ArrowUpRight className="h-5 w-5" />
+                        </span>
+                      </div>
+                    </DetailLink>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-8 text-muted-foreground">No projects found for this location.</p>
+              )}
             </div>
-          </div>
-        </section>
-      )}
+          </section>
+        )}
 
-      {/* Investment Vault */}
-      {/* {vault.length > 0 && (
+        {/* Investment Vault */}
+        {/* {vault.length > 0 && (
       <section id="vault" className="scroll-mt-24 bg-cream px-6 py-20">
         <div className="mx-auto max-w-7xl">
           <div className="grid gap-10 md:grid-cols-2 md:items-end">
@@ -584,74 +835,82 @@ function Home() {
       </section>
       )} */}
 
-      {/* Top destinations ranked by combined views across their live properties */}
-      {topDestinations.length > 0 && (
-        <section className="px-6 py-20">
-          <div className="mx-auto max-w-[1400px]">
-            <div className="flex flex-wrap items-end justify-between gap-6">
-              <SectionTitle
-                word="Explore"
-                rest=" destinations"
-                eyebrow="Ranked by views across their properties"
-              />
-              <LoadingLink
-                href="/destinations"
-                className="flex items-center gap-2 text-lg hover:text-primary"
-                data-reveal
-              >
-                View all destinations <ArrowUpRight className="h-5 w-5" />
-              </LoadingLink>
-            </div>
-            <div className="mt-12 grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
-              {topDestinations.map((destination) => (
-                <DetailLink
-                  key={destination.id}
-                  href={`/destinations/${destination.slug}`}
-                  className="group block"
+        {/* Top destinations ranked by combined views across their live properties */}
+        {(country || city || renderDestinations.length > 0) && (
+          <section className="px-6 py-20">
+            <div className="mx-auto max-w-[1400px]">
+              <div className="flex flex-wrap items-end justify-between gap-6">
+                <SectionTitle
+                  word="Explore"
+                  rest=" destinations"
+                  eyebrow="Ranked by views across their properties"
+                />
+                <LoadingLink
+                  href="/destinations"
+                  className="flex items-center gap-2 text-lg hover:text-primary"
                   data-reveal
                 >
-                  <div className="relative aspect-[16/10] overflow-hidden rounded-[1.75rem] bg-secondary">
-                    {destination.image && (
-                      <img
-                        src={destination.image}
-                        alt={destination.name}
-                        loading="lazy"
-                        className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
-                      />
-                    )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
-                    <div className="absolute inset-x-5 bottom-5 flex items-end justify-between gap-4 text-white">
-                      <div>
-                        <p className="mb-1 text-xs font-medium uppercase tracking-[0.18em] text-white/75">
-                          Explore destination
-                        </p>
-                        <h3 className="text-3xl font-medium tracking-tight">{destination.name}</h3>
+                  View all destinations <ArrowUpRight className="h-5 w-5" />
+                </LoadingLink>
+              </div>
+              {renderDestinations.length ? (
+                <div className="mt-12 grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
+                  {renderDestinations.map((destination) => (
+                    <DetailLink
+                      key={destination.id}
+                      href={`/destinations/${destination.slug}${sectionQuery ? `?${sectionQuery}` : ""}`}
+                      className="group block"
+                      data-reveal
+                    >
+                      <div className="relative aspect-[16/10] overflow-hidden rounded-[1.75rem] bg-secondary">
+                        {destination.image && (
+                          <img
+                            src={destination.image}
+                            alt={destination.name}
+                            loading="lazy"
+                            className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
+                          />
+                        )}
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
+                        <div className="absolute inset-x-5 bottom-5 flex items-end justify-between gap-4 text-white">
+                          <div>
+                            <p className="mb-1 text-xs font-medium uppercase tracking-[0.18em] text-white/75">
+                              Explore destination
+                            </p>
+                            <h3 className="text-3xl font-medium tracking-tight">
+                              {destination.name}
+                            </h3>
+                          </div>
+                          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/90 text-foreground transition-transform group-hover:-translate-y-1 group-hover:translate-x-1">
+                            <ArrowUpRight className="h-5 w-5" />
+                          </span>
+                        </div>
                       </div>
-                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/90 text-foreground transition-transform group-hover:-translate-y-1 group-hover:translate-x-1">
-                        <ArrowUpRight className="h-5 w-5" />
-                      </span>
-                    </div>
-                  </div>
-                  {/* {destination.description && <p className="mt-4 line-clamp-2 px-1 text-sm text-muted-foreground">{destination.description}</p>} */}
-                </DetailLink>
-              ))}
+                      {/* {destination.description && <p className="mt-4 line-clamp-2 px-1 text-sm text-muted-foreground">{destination.description}</p>} */}
+                    </DetailLink>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-8 text-muted-foreground">
+                  No destinations found for this location.
+                </p>
+              )}
             </div>
-          </div>
-        </section>
-      )}
+          </section>
+        )}
 
-      {/* Info statement */}
-      {/* <section className="px-6 py-20">
+        {/* Info statement */}
+        {/* <section className="px-6 py-20">
         <p className="display-md mx-auto max-w-5xl text-center" data-reveal>
           Vision 2030 is reshaping the Kingdom. We place you at the heart of it — with homes and investments in the{" "}
           <span className="text-primary">fastest-growing real estate market</span> in the region.
         </p>
       </section> */}
 
-      <GigaProjects />
+        <GigaProjects filters={{ country, city }} />
 
-      {/* Process */}
-      {/* <section className="px-6 py-20">
+        {/* Process */}
+        {/* <section className="px-6 py-20">
         <div className="mx-auto max-w-7xl">
           <SectionTitle word="How" rest=" we work" eyebrow="Four steps to the keys" />
           <div className="mt-16 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
@@ -666,106 +925,115 @@ function Home() {
         </div>
       </section> */}
 
-      <WhyNajm />
+        <WhyNajm />
 
-      {/* Knowledge Hub */}
-      <section id="insights" className="scroll-mt-28 px-6 py-20">
-        <div className="mx-auto max-w-[1400px]">
-          <div className="flex flex-wrap items-end justify-between gap-8">
-            <SectionTitle
-              word="Knowledge"
-              rest=" Hub"
-              eyebrow="Guides, market reports and buyer insight"
-            />
+        {/* Knowledge Hub */}
+        <section id="insights" className="scroll-mt-28 px-6 py-20">
+          <div className="mx-auto max-w-[1400px]">
+            <div className="flex flex-wrap items-end justify-between gap-8">
+              <SectionTitle
+                word="Knowledge"
+                rest=" Hub"
+                eyebrow="Guides, market reports and buyer insight"
+              />
+              <Link
+                href="/knowledge"
+                className="flex items-center gap-2 text-lg hover:text-primary"
+                data-reveal
+              >
+                All articles <ArrowUpRight className="h-5 w-5" />
+              </Link>
+            </div>
+            {articlesLoaded && articles.length === 0 ? (
+              <p className="mt-16 text-lg text-muted-foreground">New articles are coming soon.</p>
+            ) : (
+              <div className="mt-16 grid gap-x-6 gap-y-14 sm:grid-cols-2 lg:grid-cols-4">
+                {articles.map((a) => (
+                  <DetailLink
+                    key={a.id}
+                    href={`/knowledge/${a.slug}`}
+                    className="group block"
+                    data-reveal
+                  >
+                    <div className="relative aspect-[4/5] overflow-hidden rounded-[1.5rem] bg-cream">
+                      <img
+                        src={a.coverImage || "/images/p1.jpg"}
+                        alt={a.title}
+                        loading="lazy"
+                        className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                      />
+                      <span className="glass absolute bottom-4 right-4 flex h-11 w-11 translate-y-2 items-center justify-center rounded-full opacity-0 transition-all duration-500 group-hover:translate-y-0 group-hover:opacity-100">
+                        <ArrowUpRight className="h-5 w-5" />
+                      </span>
+                    </div>
+                    <p className="mt-5 text-sm text-muted-foreground">
+                      {a.categoryLabel} · {a.readMinutes} min read
+                    </p>
+                    <p className="mt-2 text-xl font-medium leading-snug tracking-tight">
+                      {a.title}
+                    </p>
+                  </DetailLink>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* FAQ + Contact */}
+        <section id="contact" className="scroll-mt-28 px-6 py-20">
+          <div className="mx-auto grid max-w-7xl gap-16 lg:grid-cols-2">
+            <div>
+              <SectionTitle word="Questions" rest="" />
+              <div className="mt-12 flex flex-col gap-3">
+                {FAQ.map((f, i) => (
+                  <div key={f.q} className="rounded-[1.75rem] bg-cream" data-reveal>
+                    <button
+                      className="flex w-full items-center justify-between gap-6 p-6 text-left text-lg font-medium"
+                      onClick={() => setFaq(faq === i ? null : i)}
+                    >
+                      {f.q}
+                      {faq === i ? (
+                        <Minus className="h-6 w-6 shrink-0 text-primary" />
+                      ) : (
+                        <Plus className="h-6 w-6 shrink-0 text-primary" />
+                      )}
+                    </button>
+                    {faq === i && <p className="px-6 pb-6 text-lg text-muted-foreground">{f.a}</p>}
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="rounded-[2.5rem] bg-background p-2 lg:pt-0" data-reveal>
+              <h2 className="display-lg">
+                <span className="fancy">Talk</span> to us
+              </h2>
+              <p className="mb-10 mt-5 text-lg text-muted-foreground">
+                Tell us what you're looking for — a private advisor will be in touch within 24
+                hours.
+              </p>
+              <EnquiryForm cta="Send message" />
+            </div>
+          </div>
+        </section>
+
+        {/* Banner */}
+        <section className="px-6 pb-28">
+          <div
+            className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-10 overflow-hidden rounded-[2.5rem] bg-cream p-10 md:flex-row md:items-center md:p-16"
+            data-reveal
+          >
+            <h2 className="display-lg max-w-3xl">
+              Your next <span className="fancy">address</span> is waiting.
+            </h2>
             <Link
-              href="/knowledge"
-              className="flex items-center gap-2 text-lg hover:text-primary"
-              data-reveal
+              href="/properties"
+              className="flex shrink-0 items-center gap-3 rounded-full bg-ink px-8 py-4 text-lg text-ink-foreground transition-colors hover:bg-primary"
             >
-              All articles <ArrowUpRight className="h-5 w-5" />
+              Browse properties <ArrowUpRight className="h-5 w-5" />
             </Link>
           </div>
-          {articlesLoaded && articles.length === 0 ? (
-            <p className="mt-16 text-lg text-muted-foreground">New articles are coming soon.</p>
-          ) : (
-            <div className="mt-16 grid gap-x-6 gap-y-14 sm:grid-cols-2 lg:grid-cols-4">
-              {articles.map((a) => (
-                <DetailLink key={a.id} href={`/knowledge/${a.slug}`} className="group block" data-reveal>
-                  <div className="relative aspect-[4/5] overflow-hidden rounded-[1.5rem] bg-cream">
-                    <img
-                      src={a.coverImage || "/images/p1.jpg"}
-                      alt={a.title}
-                      loading="lazy"
-                      className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                    />
-                    <span className="glass absolute bottom-4 right-4 flex h-11 w-11 translate-y-2 items-center justify-center rounded-full opacity-0 transition-all duration-500 group-hover:translate-y-0 group-hover:opacity-100">
-                      <ArrowUpRight className="h-5 w-5" />
-                    </span>
-                  </div>
-                  <p className="mt-5 text-sm text-muted-foreground">
-                    {a.categoryLabel} · {a.readMinutes} min read
-                  </p>
-                  <p className="mt-2 text-xl font-medium leading-snug tracking-tight">{a.title}</p>
-                </DetailLink>
-              ))}
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* FAQ + Contact */}
-      <section id="contact" className="scroll-mt-28 px-6 py-20">
-        <div className="mx-auto grid max-w-7xl gap-16 lg:grid-cols-2">
-          <div>
-            <SectionTitle word="Questions" rest="" />
-            <div className="mt-12 flex flex-col gap-3">
-              {FAQ.map((f, i) => (
-                <div key={f.q} className="rounded-[1.75rem] bg-cream" data-reveal>
-                  <button
-                    className="flex w-full items-center justify-between gap-6 p-6 text-left text-lg font-medium"
-                    onClick={() => setFaq(faq === i ? null : i)}
-                  >
-                    {f.q}
-                    {faq === i ? (
-                      <Minus className="h-6 w-6 shrink-0 text-primary" />
-                    ) : (
-                      <Plus className="h-6 w-6 shrink-0 text-primary" />
-                    )}
-                  </button>
-                  {faq === i && <p className="px-6 pb-6 text-lg text-muted-foreground">{f.a}</p>}
-                </div>
-              ))}
-            </div>
-          </div>
-          <div className="rounded-[2.5rem] bg-background p-2 lg:pt-0" data-reveal>
-            <h2 className="display-lg">
-              <span className="fancy">Talk</span> to us
-            </h2>
-            <p className="mb-10 mt-5 text-lg text-muted-foreground">
-              Tell us what you're looking for — a private advisor will be in touch within 24 hours.
-            </p>
-            <EnquiryForm cta="Send message" />
-          </div>
-        </div>
-      </section>
-
-      {/* Banner */}
-      <section className="px-6 pb-28">
-        <div
-          className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-10 overflow-hidden rounded-[2.5rem] bg-cream p-10 md:flex-row md:items-center md:p-16"
-          data-reveal
-        >
-          <h2 className="display-lg max-w-3xl">
-            Your next <span className="fancy">address</span> is waiting.
-          </h2>
-          <Link
-            href="/properties"
-            className="flex shrink-0 items-center gap-3 rounded-full bg-ink px-8 py-4 text-lg text-ink-foreground transition-colors hover:bg-primary"
-          >
-            Browse properties <ArrowUpRight className="h-5 w-5" />
-          </Link>
-        </div>
-      </section>
+        </section>
+      </HomeFiltersContext.Provider>
     </main>
   );
 }
