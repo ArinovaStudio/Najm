@@ -1,0 +1,140 @@
+NAJM ESTATE ADMIN NAVIGATION GUIDE
+=================================
+
+This guide explains what each visible item in the admin sidebar is used for.
+The sidebar groups are expandable. Open a group to see its pages. Dashboard is
+a standalone item above the groups. “View live site” opens the public website.
+
+DASHBOARD
+---------
+Route: /admin
+Purpose: A high-level view of website and business activity. It summarizes
+listing views, new enquiries, active listings, portfolio value, conversion,
+enquiry trends, popular listings, and recent enquiries. It also provides
+shortcuts to add a property and review enquiries.
+
+ENQUIRIES & PEOPLE
+------------------
+
+Enquiries
+Route: /admin/enquiries
+Purpose: Review and manage enquiries submitted by prospective buyers, owners,
+tenants, and other visitors about properties or services. Open an enquiry to
+review the sender and message, update its status, and follow up. The number
+badge shows new enquiries waiting for attention.
+
+Contacts
+Route: /admin/contacts
+Purpose: Maintain the business contact list, including contact details, contact
+type, city, and internal notes. This is the admin-managed contact directory;
+it is separate from incoming property enquiries.
+
+Subscribers
+Route: /admin/subscribers
+Purpose: View people who subscribed to receive updates from the website. Use
+this page to review the subscriber list and export subscriber information when
+needed.
+
+PROPERTY INVENTORY
+------------------
+
+Properties
+Route: /admin/properties
+Purpose: Create and manage property listings shown on the website. Listing
+details include title, description, price, property type, sale or rent, status,
+location, features, media, and agent. Use the new-property action to add a
+listing. Existing listings can be edited and their publication/review status
+managed here.
+
+Projects
+Route: /admin/projects
+Purpose: Manage property development projects displayed on the website,
+including their name, description, city, image, visibility, and featured
+placement. Projects can be associated with locations and listings where
+available.
+
+PLACES
+------
+
+Locations
+Route: /admin/locations
+Purpose: Manage named website locations and their country/city associations.
+Locations are used to organize and label property and project places and may
+include an image and featured setting.
+
+Countries
+Route: /admin/countries
+Purpose: Manage the countries available in the site’s geography catalog.
+Country records include the country name/code and currency, and can include an
+image or featured setting. Countries are used by city, location, destination,
+project, and article data.
+
+Cities
+Route: /admin/cities
+Purpose: Add and manage cities under countries in the geography catalog.
+Cities are used when assigning locations to properties, projects, destinations,
+and Knowledge Hub articles.
+
+Destinations
+Route: /admin/destinations
+Purpose: Manage destination pages or destination entries shown to visitors.
+Each destination can have a name, country/city association, image, and short
+description, and can connect visitors with listings in that area.
+
+WEBSITE CONTENT
+---------------
+
+Our Team
+Route: /admin/our-team
+Purpose: Manage the team profiles displayed on the public Our Team page,
+including profile details, biography, image, specialty, and display order.
+
+Homepage Search
+Route: /admin/search-filters
+Purpose: Configure the choices and filters available in the homepage property
+search, such as property categories, types, and other searchable options.
+
+Future Projects
+Route: /admin/future-projects
+Purpose: Create and manage future development or initiative cards displayed on
+the website. Entries can include a name, region, status, timeline, budget,
+description, image, and publication order.
+
+About & Team
+Route: /admin/about
+Purpose: Edit the sections and content used on the public About page, including
+text, imagery, buttons, and team-related content blocks.
+
+Why Najm
+Route: /admin/why-najm
+Purpose: Edit the content and visual sections that explain why customers should
+work with Najm, including the page’s statistics, pillars, features, and images.
+
+Promises
+Route: /admin/promises
+Purpose: Manage the promises or service commitments presented on the website.
+
+Contact Info
+Route: /admin/contact-info
+Purpose: Maintain public contact details and contact-page settings, such as
+phone, WhatsApp, email, office information, social links, visiting hours, and
+map details.
+
+Knowledge Hub
+Route: /admin/blog
+Purpose: Create, edit, publish, unpublish, and delete Knowledge Hub articles.
+Articles support a title, category, summary, cover image, rich-text content,
+and optional country/city. Published articles appear in the public Knowledge
+Hub and can show their country and city as image badges.
+
+OTHER ADMIN ROUTES
+------------------
+
+The project also contains admin routes that are not currently shown in the
+sidebar, including Agents (/admin/agents), Staff (/admin/staff), and Articles
+(/admin/articles). These routes may be used directly or through related admin
+flows, but they are not items in the current visible navigation.
+
+SIGN OUT
+--------
+Purpose: End the current admin session and return to the login page.

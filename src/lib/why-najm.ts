@@ -1,12 +1,16 @@
-export const WHY_NAJM_ICON_KEYS = [
-  "BadgeCheck", "Landmark", "LineChart", "Handshake", "ShieldCheck", "Building2",
-  "Home", "Key", "Star", "Globe", "Users", "Wallet", "TrendingUp", "Award", "Heart", "Clock", "MapPin",
-] as const;
-export type WhyNajmIconKey = (typeof WHY_NAJM_ICON_KEYS)[number];
+import iconNames from "@/lib/lucide-icon-names.json";
+
+// Names are generated from the installed Lucide dynamic icon catalog.
+export const WHY_NAJM_ICON_NAMES: Readonly<Record<string, string>> = iconNames;
+export const WHY_NAJM_ICON_KEYS = Object.keys(WHY_NAJM_ICON_NAMES);
+export type WhyNajmIconKey = string;
+export function isWhyNajmIcon(value: unknown): value is WhyNajmIconKey {
+  return typeof value === "string" && Object.hasOwn(WHY_NAJM_ICON_NAMES, value);
+}
 
 export const WHY_NAJM_LIMITS = { stats: 8, pillars: 12 } as const;
 
-export type WhyNajmStat = { value: string; label: string };
+export type WhyNajmStat = { icon: WhyNajmIconKey; value: string; label: string };
 export type WhyNajmPillar = { icon: WhyNajmIconKey; title: string; description: string };
 
 export type WhyNajmSettingsData = {
@@ -24,10 +28,10 @@ export const DEFAULT_WHY_NAJM: WhyNajmSettingsData = {
   heading: "Najm?",
   intro: "We are a Riyadh-born advisory built for one thing: helping families and investors own the right Saudi address with total confidence — from first viewing to long after handover.",
   stats: [
-    { value: "18+", label: "Years of local expertise" },
-    { value: "SAR 6B", label: "In property transacted" },
-    { value: "2,400+", label: "Families and investors housed" },
-    { value: "4.9/5", label: "Average client rating" },
+    { icon: "Award", value: "18+", label: "Years of local expertise" },
+    { icon: "Building2", value: "SAR 6B", label: "In property transacted" },
+    { icon: "Users", value: "2,400+", label: "Families and investors housed" },
+    { icon: "Star", value: "4.9/5", label: "Average client rating" },
   ],
   pillarsTitle: "Six promises behind every deal",
   pillarsAccent: "promises",
@@ -65,13 +69,17 @@ export function toWhyNajmSettings(row: Partial<Record<keyof WhyNajmSettingsData,
     heading: str(row.heading, d.heading),
     intro: str(row.intro, d.intro),
     stats: list(row.stats, d.stats, (x) =>
-      typeof x.value === "string" && typeof x.label === "string" ? { value: x.value, label: x.label } : null),
+      typeof x.value === "string" && typeof x.label === "string" ? {
+        icon: isWhyNajmIcon(x.icon) ? x.icon : "BadgeCheck",
+        value: x.value,
+        label: x.label,
+      } : null),
     pillarsTitle: str(row.pillarsTitle, d.pillarsTitle),
     pillarsAccent: str(row.pillarsAccent, d.pillarsAccent),
     pillars: list(row.pillars, d.pillars, (x) =>
       typeof x.title === "string"
         ? {
-            icon: (WHY_NAJM_ICON_KEYS as readonly unknown[]).includes(x.icon) ? (x.icon as WhyNajmIconKey) : "BadgeCheck",
+            icon: isWhyNajmIcon(x.icon) ? x.icon : "BadgeCheck",
             title: x.title,
             description: str(x.description, ""),
           }

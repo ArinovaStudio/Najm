@@ -30,6 +30,10 @@ export type ArticleDTO = {
   publishedAt: string | null;
   createdAt: string;
   updatedAt: string;
+  countryId: string | null;
+  cityId: string | null;
+  country: { id: string; name: string } | null;
+  city: { id: string; name: string } | null;
 };
 
 export type ArticleListDTO = Omit<ArticleDTO, "content">;
@@ -118,7 +122,7 @@ export function generateArticleExcerpt(
 
 type ArticleRow = {
   id: string;
-  slug: string;
+  slug: string | null;
   title: string;
   excerpt: string | null;
   category: string | null;
@@ -130,11 +134,15 @@ type ArticleRow = {
   publishedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
+  countryId: string | null;
+  cityId: string | null;
+  country?: { id: string; name: string } | null;
+  city?: { id: string; name: string } | null;
 };
 
 export const toArticleDTO = (r: ArticleRow): ArticleDTO => ({
   id: r.id,
-  slug: r.slug,
+  slug: r.slug ?? r.id,
   title: r.title,
   excerpt: r.excerpt,
   category: r.category,
@@ -147,6 +155,10 @@ export const toArticleDTO = (r: ArticleRow): ArticleDTO => ({
   publishedAt: r.publishedAt?.toISOString() ?? null,
   createdAt: r.createdAt.toISOString(),
   updatedAt: r.updatedAt.toISOString(),
+  countryId: r.countryId,
+  cityId: r.cityId,
+  country: r.country ?? null,
+  city: r.city ?? null,
 });
 
 export const toArticleListDTO = (

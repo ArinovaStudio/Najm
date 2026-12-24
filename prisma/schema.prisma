@@ -537,6 +537,7 @@ model HomeSearchOption {
   position  Int      @default(0)
   enabled   Boolean  @default(true)
   multiFloor Boolean @default(false)
+  refinements Json    @default("[]")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -576,6 +577,7 @@ model Country {
   locations    Location[]
   destinations Destination[]
   projects     Project[]
+  articles     Article[]
 
   @@index([featured, name])
 }
@@ -592,6 +594,7 @@ model City {
   locations    Location[]
   destinations Destination[]
   projects     Project[]
+  articles     Article[]
 
   @@unique([countryId, name])
   @@index([countryId, featured, name])
@@ -645,6 +648,11 @@ model Article {
   coverImage String?
   content    String  @default("") @db.Text
 
+  countryId String?
+  cityId    String?
+  country   Country? @relation(fields: [countryId], references: [id], onDelete: SetNull)
+  city      City?    @relation(fields: [cityId], references: [id], onDelete: SetNull)
+
   status      ArticleStatus @default(DRAFT)
   readMinutes Int           @default(1)
 
@@ -655,6 +663,7 @@ model Article {
   @@index([status, publishedAt])
   @@index([category])
   @@index([createdAt])
+  @@index([countryId, cityId])
 }
 
 model Subscriber {

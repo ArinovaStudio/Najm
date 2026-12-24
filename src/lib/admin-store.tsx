@@ -71,6 +71,7 @@ export type PropertyExtra = {
   annualRent?: number;
   /** 5-year price growth in % — shown in the investment snapshot when set. */
   priceGrowth5yr?: number;
+  propertyRefinement?: string;
 };
 export type AdminProperty = Property & {
   totalFloors?: number | null;

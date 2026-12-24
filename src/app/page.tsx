@@ -4,7 +4,7 @@ import { DetailLink } from "@/components/site/DetailLink";
 import { LoadingLink } from "@/components/site/LoadingLink";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
-import { ArrowDownRight, ArrowUpRight, MapPin, Plus, Minus, Search, Wallet } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, BedDouble, MapPin, Plus, Minus, Search, Wallet } from "lucide-react";
 const hero = "/images/heroanother.jpeg";
 const heroCut = "/images/hero2-cut.png";
 import { GigaProjects, WhyNajm } from "@/components/site/HomeSections";
@@ -55,15 +55,19 @@ type HomeFilters = {
   country: string;
   city: string;
   type: string;
+  refinement: string;
   category: PropertyCategoryKey | undefined;
   budget: string;
+  beds: string;
 };
 const HomeFiltersContext = createContext<HomeFilters>({
   country: "",
   city: "",
   type: "",
+  refinement: "",
   category: undefined,
   budget: "",
+  beds: "",
 });
 
 function useHomeFilters() {
@@ -93,7 +97,7 @@ function Hero({
     },
   });
 
-  const { country, city, type, category, budget } = filters;
+  const { country, city, type, refinement, category, budget, beds } = filters;
   const updateFilters = (change: Partial<HomeFilters>) => onFilterChange({ ...filters, ...change });
 
   // Load filter options (unchanged)
@@ -121,8 +125,10 @@ function Hero({
     if (country) params.set("country", country);
     if (city) params.set("city", city);
     if (type) params.set("type", type);
+    if (refinement) params.set("refinement", refinement);
     if (category) params.set("category", category);
     if (budget) params.set("budget", budget);
+    if (beds) params.set("beds", beds);
     const query = params.toString();
     router.push(query ? `/properties?${query}` : "/properties");
   };
@@ -149,7 +155,7 @@ function Hero({
 
         {/* Search bar */}
         <form onSubmit={handleSubmit} className="mt-10 w-full">
-          <div className="grid gap-1 rounded-md border border-border/50 bg-cream p-2 shadow-xl lg:grid-cols-[1fr_1fr_1.2fr_1fr_auto] lg:items-center lg:gap-0 lg:rounded-xl lg:border-white/25 lg:bg-ink/55 lg:px-2.5 lg:py-2 lg:text-left lg:backdrop-blur-xl">
+          <div className="grid grid-cols-2 gap-1 rounded-md border border-border/50 bg-cream p-2 shadow-xl lg:grid-cols-[1fr_1fr_1.2fr_0.9fr_1fr_auto] lg:items-center lg:gap-0 lg:rounded-xl lg:border-white/25 lg:bg-ink/55 lg:px-2.5 lg:py-2 lg:text-left lg:backdrop-blur-xl">
             <HeroDropdown
               icon={MapPin}
               label="Country"
@@ -171,20 +177,31 @@ function Hero({
               values={city ? [city] : []}
               onChange={(next) => updateFilters({ city: next[0] ?? "" })}
             />
-            <HeroPropertyType
-              category={category}
-              type={type}
-              typesByCategory={{
-                residential: cleanOptions(homeSearchOptions[CATEGORY_GROUPS.residential]),
-                commercial: cleanOptions(homeSearchOptions[CATEGORY_GROUPS.commercial]),
-              }}
-              onChange={(nextCategory, nextType) => {
-                updateFilters({ category: nextCategory, type: nextType });
-              }}
+            <div className="col-span-2 min-w-0 lg:col-span-1">
+              <HeroPropertyType
+                category={category}
+                type={type}
+                refinement={refinement}
+                typesByCategory={{
+                  residential: cleanOptions(homeSearchOptions[CATEGORY_GROUPS.residential]),
+                  commercial: cleanOptions(homeSearchOptions[CATEGORY_GROUPS.commercial]),
+                }}
+                onChange={(nextCategory, nextType, nextRefinement) => {
+                  updateFilters({ category: nextCategory, type: nextType, refinement: nextRefinement });
+                }}
+              />
+            </div>
+            <HeroDropdown
+              icon={BedDouble}
+              label="Bedrooms"
+              options={cleanOptions(homeSearchOptions.bedrooms)}
+              anyLabel="Any bedrooms"
+              values={beds ? [beds] : []}
+              onChange={(next) => updateFilters({ beds: next[0] ?? "" })}
             />
             <HeroDropdown
               icon={Wallet}
-              label={`Price range (${country ? (homeSearchOptions.quickFilters?.budgetCurrencyByCountry[country] ?? "") : "currency"})`}
+              label="Budget"
               options={cleanOptions(homeSearchOptions.budgets).map((option) => ({
                 ...option,
                 label: option.label.replace(
@@ -201,7 +218,7 @@ function Hero({
 
             <button
               type="submit"
-              className="flex items-center justify-center gap-2 rounded-md bg-primary px-6 py-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-background hover:text-foreground lg:my-0.5 lg:mr-0.5"
+              className="col-span-2 flex items-center justify-center gap-2 rounded-md bg-primary px-6 py-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-background hover:text-foreground lg:col-span-1 lg:my-0.5 lg:mr-0.5"
             >
               <Search className="h-4 w-4" />
               <span>Search</span>
@@ -252,6 +269,8 @@ type HomeArticle = {
   categoryLabel: string;
   coverImage: string | null;
   readMinutes: number;
+  country: { id: string; name: string } | null;
+  city: { id: string; name: string } | null;
 };
 
 type DestinationSummary = {
@@ -291,8 +310,10 @@ function Home() {
     country: "",
     city: "",
     type: "",
+    refinement: "",
     category: undefined,
     budget: "",
+    beds: "",
   });
   const [articles, setArticles] = useState<HomeArticle[]>([]);
   const [articlesLoaded, setArticlesLoaded] = useState(false);
@@ -303,15 +324,17 @@ function Home() {
   const [featuredCities, setFeaturedCities] = useState<FeaturedCity[]>([]);
   const [topDestinations, setTopDestinations] = useState<DestinationSummary[]>([]);
   const [vault, setVault] = useState<AdminProperty[]>([]);
-  const { country, city, type, category, budget } = homeFilters;
+  const { country, city, type, refinement, category, budget, beds } = homeFilters;
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     setHomeFilters({
       country: params.get("country") ?? "",
       city: params.get("city") ?? "",
       type: params.get("type") ?? "",
+      refinement: params.get("refinement") ?? "",
       category: (params.get("category") as PropertyCategoryKey | null) ?? undefined,
       budget: params.get("budget") ?? "",
+      beds: params.get("beds") ?? "",
     });
   }, []);
   useEffect(() => {
@@ -319,11 +342,13 @@ function Home() {
     if (country) params.set("country", country);
     if (city) params.set("city", city);
     if (type) params.set("type", type);
+    if (refinement) params.set("refinement", refinement);
     if (category) params.set("category", category);
     if (budget) params.set("budget", budget);
+    if (beds) params.set("beds", beds);
     const query = params.toString();
     window.history.replaceState(null, "", query ? `/?${query}` : "/");
-  }, [country, city, type, category, budget]);
+  }, [country, city, type, refinement, category, budget, beds]);
   const budgetBounds = budget.split("-").map(Number);
   const matchesBudget = (item: Property) => {
     if (!budget || budgetBounds.length !== 2) return true;
@@ -419,8 +444,10 @@ function Home() {
   if (country) filterQuery.set("country", country);
   if (city) filterQuery.set("city", city);
   if (type) filterQuery.set("type", type);
+  if (refinement) filterQuery.set("refinement", refinement);
   if (category) filterQuery.set("category", category);
   if (budget) filterQuery.set("budget", budget);
+  if (beds) filterQuery.set("beds", beds);
   const filterKey = filterQuery.toString();
 
   useEffect(() => {
@@ -962,6 +989,20 @@ function Home() {
                         loading="lazy"
                         className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                       />
+                      {(a.country || a.city) && (
+                        <div className="pointer-events-none absolute inset-x-3.5 top-3.5 z-10 flex items-start justify-between gap-2">
+                          {a.country && (
+                            <span className="max-w-[45%] truncate rounded-full bg-white/95 px-3.5 py-1 text-[11px] font-semibold text-primary shadow-sm backdrop-blur-sm">
+                              {a.country.name}
+                            </span>
+                          )}
+                          {a.city && (
+                            <span className="max-w-[55%] truncate rounded-full bg-white/95 px-3.5 py-1 text-[11px] font-semibold text-primary shadow-sm backdrop-blur-sm">
+                              {a.city.name}
+                            </span>
+                          )}
+                        </div>
+                      )}
                       <span className="glass absolute bottom-4 right-4 flex h-11 w-11 translate-y-2 items-center justify-center rounded-full opacity-0 transition-all duration-500 group-hover:translate-y-0 group-hover:opacity-100">
                         <ArrowUpRight className="h-5 w-5" />
                       </span>

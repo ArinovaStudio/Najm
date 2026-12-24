@@ -13,7 +13,7 @@ export const HOME_SEARCH_GROUPS = [
   "statuses",
 ] as const;
 export type HomeSearchGroup = (typeof HOME_SEARCH_GROUPS)[number];
-export type SearchOption = { id?: string; value: string; label: string; multiFloor?: boolean };
+export type SearchOption = { id?: string; value: string; label: string; multiFloor?: boolean; refinements?: string[] };
 export type LocationOption = SearchOption & {
   featured?: boolean;
   image?: string | null;
@@ -74,7 +74,12 @@ export function groupHomeSearchOptions(rows: HomeSearchOption[]): HomeSearchOpti
       group,
       rows
         .filter((row) => row.group === group && row.enabled)
-        .map(({ value, label, multiFloor }) => ({ value, label, multiFloor })),
+        .map(({ value, label, multiFloor, refinements }) => ({
+          value,
+          label,
+          multiFloor,
+          refinements: Array.isArray(refinements) ? refinements.filter((item): item is string => typeof item === "string") : [],
+        })),
     ]),
   ) as Record<HomeSearchGroup, SearchOption[]>;
   const result: HomeSearchOptions = { ...options, locations: [] };
@@ -110,6 +115,7 @@ export function validateHomeSearchOptions(value: unknown): value is HomeSearchOp
           typeof (option as SearchOption).label === "string" &&
           (option as SearchOption).label.trim().length > 0 &&
           ((option as SearchOption).multiFloor === undefined || typeof (option as SearchOption).multiFloor === "boolean") &&
+          ((option as SearchOption).refinements === undefined || (Array.isArray((option as SearchOption).refinements) && (option as SearchOption).refinements!.length <= 50 && (option as SearchOption).refinements!.every((refinement) => typeof refinement === "string" && refinement.trim().length > 0 && refinement.length <= 120))) &&
           (option as SearchOption).label.length <= 120,
       ),
   );

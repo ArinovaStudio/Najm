@@ -150,6 +150,8 @@ function ArticlePage({ params }: { params: Promise<{ id: string }> }) {
                 )}
               </div>
 
+              {(article.country || article.city) && <div className="mt-4 flex flex-wrap gap-2">{article.country && <span className="rounded-full bg-primary/10 px-3.5 py-1.5 text-sm font-medium text-primary">{article.country.name}</span>}{article.city && <span className="rounded-full bg-cream px-3.5 py-1.5 text-sm font-medium text-foreground">{article.city.name}</span>}</div>}
+
               <h1 className="display-lg mt-6">{article.title}</h1>
 
               {article.excerpt && (

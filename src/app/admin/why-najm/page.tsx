@@ -9,6 +9,7 @@ import {
   DEFAULT_WHY_NAJM, WHY_NAJM_LIMITS,
   type WhyNajmSettingsData, type WhyNajmStat,
 } from "@/lib/why-najm";
+import { WhyNajmIconPicker } from "@/components/admin/WhyNajmIconPicker";
 
 /** Promises are edited on their own page, so they are never sent from here. */
 function withoutPromises({ pillarsTitle: _t, pillarsAccent: _a, pillars: _p, ...rest }: WhyNajmSettingsData) {
@@ -59,7 +60,7 @@ function WhyNajmEditor() {
     <div>
       <PageHeader
         title="Why Najm"
-        sub="Edit the “Why Najm” section on the homepage: intro and stats. Promises are edited under Promises."
+        sub="Edit the Why Najm banner and its icon highlights. Promises are edited under Promises."
         action={<a href="/#why-najm" target="_blank" rel="noreferrer" className="flex items-center gap-2 rounded-full bg-background px-5 py-3"><ExternalLink className="h-4 w-4" />View homepage</a>}
       />
       <form onSubmit={save} className="grid gap-6">
@@ -71,16 +72,19 @@ function WhyNajmEditor() {
         <Panel className="grid gap-4">
           <SectionHeading
             step={2}
-            title="Stats"
-            where="Green banner, the row of big numbers below the intro."
+            title="Banner highlights"
+            where="Green banner, the icon cards below the intro."
             action={form.stats.length < WHY_NAJM_LIMITS.stats && (
-              <button type="button" onClick={() => set("stats", [{ value: "", label: "" }, ...form.stats])} className="flex items-center gap-1 rounded-full bg-cream px-4 py-2 text-sm"><Plus className="h-4 w-4" />Add stat</button>
+              <button type="button" onClick={() => set("stats", [{ icon: "BadgeCheck", value: "", label: "" }, ...form.stats])} className="flex items-center gap-1 rounded-full bg-cream px-4 py-2 text-sm"><Plus className="h-4 w-4" />Add highlight</button>
             )}
           />
-          {form.stats.length === 0 && <p className="text-sm text-muted-foreground">No stats — the stats row will be hidden.</p>}
+          {form.stats.length === 0 && <p className="text-sm text-muted-foreground">No highlights. The banner grid will be hidden.</p>}
           {form.stats.map((st: WhyNajmStat, i) => (
-            <div key={i} className={`${card} sm:grid-cols-[1fr_2fr_auto] sm:items-end`}>
-              <Field label="Number"><input className={inner} required value={st.value} onChange={(e) => set("stats", patch(form.stats, i, { value: e.target.value }))} placeholder="18+" maxLength={24} /></Field>
+            <div key={i} className={`${card} sm:grid-cols-[12rem_1fr_2fr_auto] sm:items-end`}>
+              <Field label="Icon">
+                <WhyNajmIconPicker value={st.icon} onChange={(icon) => set("stats", patch(form.stats, i, { icon }))} />
+              </Field>
+              <Field label="Heading"><input className={inner} required value={st.value} onChange={(e) => set("stats", patch(form.stats, i, { value: e.target.value }))} placeholder="18+" maxLength={24} /></Field>
               <Field label="Label"><input className={inner} required value={st.label} onChange={(e) => set("stats", patch(form.stats, i, { label: e.target.value }))} placeholder="Years of local expertise" maxLength={80} /></Field>
               <RowTools i={i} count={form.stats.length} onMove={(d) => set("stats", move(form.stats, i, d))} onRemove={() => set("stats", form.stats.filter((_, idx) => idx !== i))} />
             </div>

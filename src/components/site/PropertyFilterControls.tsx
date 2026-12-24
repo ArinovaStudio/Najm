@@ -235,14 +235,20 @@ export function OptionSelectDropdown({
 export function PropertyTypeFilter({
   category,
   type,
+  refinement = "",
   onChange,
   typesByCategory,
+  refinementsByType = {},
 }: {
   category: string | undefined;
   type: string | undefined;
+  refinement?: string | undefined;
   typesByCategory?: Record<PropertyCategoryKey, readonly string[]> | undefined;
-  onChange: (category: string | undefined, type: string | undefined) => void;
+  refinementsByType?: Record<string, readonly string[]>;
+  onChange: (category: string | undefined, type: string | undefined, refinement?: string) => void;
 }) {
+  const [open, setOpen] = useState(false);
+  const [hoveredType, setHoveredType] = useState("");
   const lowerType = (type ?? "").toLowerCase();
   const typeIsCategoryWord = lowerType === "residential" || lowerType === "commercial";
   // const keys = Object.keys(CATEGORY_TYPES) as PropertyCategoryKey[];
@@ -273,7 +279,7 @@ export function PropertyTypeFilter({
               key={key}
               type="button"
               aria-pressed={active === key}
-              onClick={() => onChange(active === key ? undefined : key, undefined)}
+              onClick={() => { onChange(active === key ? undefined : key, undefined, ""); setHoveredType(""); }}
               className={`flex flex-1 items-center justify-center gap-1.5 rounded-full py-1.5 text-[13px] transition-colors ${active === key ? "bg-primary text-primary-foreground" : "hover:bg-background"}`}
             >
               {/* <Icon className="h-3.5 w-3.5" /> */}
@@ -282,16 +288,46 @@ export function PropertyTypeFilter({
           );
         })}
       </div>
-      <SingleSelectDropdown
-        label="Property type"
-        options={options}
-        value={value}
-        disabled={!active}
-        placeholder={
-          active ? `All ${CATEGORY_LABELS[active].toLowerCase()} types` : "Select a category first"
-        }
-        onChange={(next) => onChange(active, next || undefined)}
-      />
+      <Popover open={open} onOpenChange={(next) => { setOpen(next); if (!next) setHoveredType(""); }}>
+        <PopoverTrigger asChild>
+          <button type="button" disabled={!active} aria-expanded={open} aria-label="Property type" className="flex h-11 w-full items-center justify-between gap-2 rounded-xl bg-cream px-3.5 text-left text-[13px] disabled:cursor-not-allowed disabled:opacity-60">
+            <span className="truncate">{value ? `${value}${refinement ? ` · ${refinement}` : ""}` : active ? `All ${CATEGORY_LABELS[active].toLowerCase()} types` : "Select a category first"}</span>
+            <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
+          </button>
+        </PopoverTrigger>
+        <PopoverContent align="start" sideOffset={6} className="z-[80] w-[min(480px,calc(100vw-2rem))] rounded-xl border-border bg-background p-1.5 shadow-soft">
+          <div className="flex min-h-44" onMouseLeave={() => setHoveredType("")}>
+            <div className="min-w-0 flex-1">
+              <button type="button" onClick={() => { onChange(active, undefined, ""); setOpen(false); }} className="flex w-full items-center rounded-lg px-2.5 py-2.5 text-left text-[13px] hover:bg-primary/10">All {active ? CATEGORY_LABELS[active].toLowerCase() : "property"} types</button>
+              <div role="listbox" aria-label="Property types" className="max-h-56 overflow-y-auto">
+                {options.map((option) => {
+                  const refinements = refinementsByType[option.toLowerCase()] ?? [];
+                  return (
+                    <button key={option} type="button" role="option" aria-selected={value === option} onMouseEnter={() => setHoveredType(refinements.length ? option : "")} onFocus={() => setHoveredType(refinements.length ? option : "")} onClick={() => { onChange(active, option, ""); setOpen(false); }} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2.5 text-left text-[13px] hover:bg-primary/10">
+                      <span className="flex-1 truncate">{option}</span>
+                      {refinements.length > 0 && <ChevronDown className="h-3.5 w-3.5 -rotate-90" />}
+                      {value === option && !refinement && <Check className="h-3.5 w-3.5" />}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            {(refinementsByType[hoveredType.toLowerCase()]?.length ?? 0) > 0 && (
+              <div className="ml-1.5 w-1/2 border-l border-border/60 pl-1.5">
+                <p className="px-2.5 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">{hoveredType} refinements</p>
+                <div role="listbox" aria-label={`${hoveredType} refinements`} className="max-h-56 overflow-y-auto">
+                  {refinementsByType[hoveredType.toLowerCase()]?.map((option) => (
+                    <button key={option} type="button" role="option" aria-selected={value === hoveredType && refinement === option} onClick={() => { onChange(active, hoveredType, option); setOpen(false); }} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2.5 text-left text-[13px] hover:bg-primary/10">
+                      <span className="flex-1 truncate">{option}</span>
+                      {value === hoveredType && refinement === option && <Check className="h-3.5 w-3.5 text-primary" />}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </PopoverContent>
+      </Popover>
     </div>
   );
 }

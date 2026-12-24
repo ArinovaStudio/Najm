@@ -23,6 +23,7 @@ type Search = {
   country?: string;
   city?: string;
   type?: string;
+  refinement?: string;
   budget?: string;
   beds?: string;
   baths?: string;
@@ -48,6 +49,7 @@ function PropertiesPage({ initial }: { initial?: { query: string; data: ListingP
       "country",
       "city",
       "type",
+      "refinement",
       "budget",
       "beds",
       "baths",
@@ -287,6 +289,10 @@ function PropertiesPage({ initial }: { initial?: { query: string; data: ListingP
     selectedQuickType && !quickTypes.some((type) => type.value === selectedQuickType)
       ? [{ value: selectedQuickType, label: selectedQuickType }, ...quickTypes]
       : quickTypes;
+  const refinementsByType = Object.fromEntries(
+    [...(homeOptions?.[CATEGORY_GROUPS.residential] ?? []), ...(homeOptions?.[CATEGORY_GROUPS.commercial] ?? [])]
+      .map((option) => [option.value.toLowerCase(), option.refinements ?? []]),
+  );
   const countryCurrency = selectedCountry
     ? (quickFilters?.budgetCurrencyByCountry[selectedCountry] ?? "")
     : "";
@@ -491,8 +497,10 @@ function PropertiesPage({ initial }: { initial?: { query: string; data: ListingP
                 <PropertyTypeFilter
                   category={search.category}
                   type={search.type}
+                  refinement={search.refinement}
                   typesByCategory={typesByCategory}
-                  onChange={(category, type) => update({ category, type })}
+                  refinementsByType={refinementsByType}
+                  onChange={(category, type, refinement) => update({ category, type, refinement })}
                 />
               </Panel>
               <Panel title="Budget">

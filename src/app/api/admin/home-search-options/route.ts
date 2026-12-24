@@ -19,10 +19,18 @@ export async function GET() {
       prisma.location.findMany({ orderBy: [{ sortOrder: "asc" }, { name: "asc" }] }),
     ]);
     const result = groupHomeSearchOptions(rows);
-    for (const group of HOME_SEARCH_GROUPS)
-      result[group] = rows
-        .filter((row) => row.group === group)
-        .map(({ id, value, label, multiFloor }) => ({ id, value, label, multiFloor }));
+    for (const group of HOME_SEARCH_GROUPS) {
+      const configured = rows.filter((row) => row.group === group);
+      if (configured.length) {
+        result[group] = configured.map(({ id, value, label, multiFloor, refinements }) => ({
+          id,
+          value,
+          label,
+          multiFloor,
+          refinements: Array.isArray(refinements) ? refinements.filter((item): item is string => typeof item === "string") : [],
+        }));
+      }
+    }
     result.locations = locations.map(({ id, name, featured, image, sortOrder }) => ({ id, value: name, label: name, featured, image, sortOrder }));
     return NextResponse.json(result, { headers: { "Cache-Control": "no-store" } });
   } catch (cause) {
@@ -77,6 +85,7 @@ export async function POST(request: Request) {
             value: option.value.trim(),
             label: option.label.trim(),
             multiFloor: option.multiFloor ?? false,
+            refinements: option.refinements ?? [],
             position,
           }));
 
@@ -137,12 +146,14 @@ export async function POST(request: Request) {
                 position: option.position,
                 enabled: true,
                 multiFloor: option.multiFloor,
+                refinements: option.refinements,
               },
               update: {
                 label: option.label,
                 position: option.position,
                 enabled: true,
                 multiFloor: option.multiFloor,
+                refinements: option.refinements,
               },
             });
           }
@@ -168,11 +179,18 @@ export async function POST(request: Request) {
     ]);
 
     for (const group of HOME_SEARCH_GROUPS) {
-      result[group] = saved
-        .filter((row) => row.group === group)
-        .map(({ id, value, label, multiFloor }) => ({ id, value, label, multiFloor }));
+      const configured = saved.filter((row) => row.group === group);
+      if (configured.length) {
+        result[group] = configured.map(({ id, value, label, multiFloor, refinements }) => ({
+          id,
+          value,
+          label,
+          multiFloor,
+          refinements: Array.isArray(refinements) ? refinements.filter((item): item is string => typeof item === "string") : [],
+        }));
+      }
 
-    result.locations = locations.map(({ id, name, featured, image, sortOrder }) => ({ id, value: name, label: name, featured, image, sortOrder }));
+      result.locations = locations.map(({ id, name, featured, image, sortOrder }) => ({ id, value: name, label: name, featured, image, sortOrder }));
     }
 
     return NextResponse.json(result, {

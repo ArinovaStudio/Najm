@@ -15,6 +15,8 @@ type Article = {
   coverImage: string | null;
   readMinutes: number;
   publishedAt: string | null;
+  country: { id: string; name: string } | null;
+  city: { id: string; name: string } | null;
 };
 
 const FALLBACK_IMG = "/images/p1.jpg";
@@ -304,6 +306,7 @@ function Knowledge() {
                 Featured <span className="mx-1.5 text-muted-foreground/50">·</span>{" "}
                 {lead.categoryLabel}
               </p>
+              {(lead.country || lead.city) && <div className="mt-3 flex flex-wrap gap-2">{lead.country && <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">{lead.country.name}</span>}{lead.city && <span className="rounded-full bg-cream px-3 py-1 text-xs font-medium text-foreground">{lead.city.name}</span>}</div>}
 
               <h2 className="mt-3 text-2xl font-medium leading-[1.2] tracking-tight text-foreground transition-colors group-hover:text-primary sm:text-3xl lg:text-[2rem]">
                 {lead.title}
@@ -369,6 +372,7 @@ function Knowledge() {
                         · {article.readMinutes} min read
                       </span>
                     </div>
+                    {(article.country || article.city) && <div className="mt-2 flex flex-wrap gap-1.5">{article.country && <span className="rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-medium text-primary">{article.country.name}</span>}{article.city && <span className="rounded-full bg-[#F6F3EC] px-2.5 py-1 text-[11px] font-medium text-foreground">{article.city.name}</span>}</div>}
 
                     <h2 className="mt-2 line-clamp-2 text-lg font-semibold leading-snug tracking-tight text-foreground transition-colors group-hover:text-primary sm:text-xl">
                       {article.title}

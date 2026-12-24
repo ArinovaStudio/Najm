@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowDown, ArrowUp, ChevronDown, Plus, Save, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, Plus, Save, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader, Panel } from "@/components/admin/AdminShell";
 import {
@@ -50,10 +50,11 @@ function normalizeOptions(options: HomeSearchOptions): HomeSearchOptions {
   return Object.fromEntries(
     HOME_SEARCH_GROUPS.map((group) => [
       group,
-      options[group].map(({ value, label, multiFloor }) => ({
+      options[group].map(({ value, label, multiFloor, refinements }) => ({
         value: value.trim(),
         label: label.trim(),
         multiFloor: multiFloor ?? false,
+        refinements: refinements ?? [],
       })),
     ]),
   ) as unknown as HomeSearchOptions;
@@ -313,6 +314,7 @@ export default function HomepageSearchFiltersPage() {
                 onMove={(index, direction) => moveOption(group, index, direction)}
                 categoryLabel={CATEGORY_LABELS[category]}
                 supportsMultiFloor
+                supportsRefinements
               />
             );
           })}
@@ -361,6 +363,7 @@ function SearchOptionGroup({
   onMove,
   categoryLabel,
   supportsMultiFloor = false,
+  supportsRefinements = false,
 }: {
   group: HomeSearchGroup;
   options: SearchOption[];
@@ -370,6 +373,7 @@ function SearchOptionGroup({
   onMove: (index: number, direction: -1 | 1) => void;
   categoryLabel?: string;
   supportsMultiFloor?: boolean;
+  supportsRefinements?: boolean;
 }) {
   const { title, hint } = HOME_SEARCH_GROUP_LABELS[group];
   const [open, setOpen] = useState(false);
@@ -410,6 +414,7 @@ function SearchOptionGroup({
                 count={options.length}
                 valueFollowsLabel={VALUE_FOLLOWS_LABEL.includes(group)}
                 supportsMultiFloor={supportsMultiFloor}
+                supportsRefinements={supportsRefinements}
                 onUpdate={(changes) => onUpdate(index, changes)}
                 onRemove={() => onRemove(index)}
                 onMove={(direction) => onMove(index, direction)}
@@ -428,6 +433,7 @@ function SearchOptionRow({
   count,
   valueFollowsLabel,
   supportsMultiFloor,
+  supportsRefinements,
   onUpdate,
   onRemove,
   onMove,
@@ -437,13 +443,26 @@ function SearchOptionRow({
   count: number;
   valueFollowsLabel: boolean;
   supportsMultiFloor: boolean;
+  supportsRefinements: boolean;
   onUpdate: (changes: Partial<SearchOption>) => void;
   onRemove: () => void;
   onMove: (direction: -1 | 1) => void;
 }) {
+  const [refinementDraft, setRefinementDraft] = useState("");
+
+  function addRefinements() {
+    const additions = refinementDraft
+      .split(/[\n,;]+/)
+      .map((value) => value.trim())
+      .filter(Boolean);
+    if (!additions.length) return;
+    onUpdate({ refinements: [...new Set([...(option.refinements ?? []), ...additions])] });
+    setRefinementDraft("");
+  }
+
   return (
     // <div className="grid gap-2 rounded-2xl bg-background p-3 md:grid-cols-[1fr_1fr_auto_auto] md:items-end">
-    <div className={`grid gap-2 rounded-2xl bg-background p-3 md:items-end ${valueFollowsLabel ? "md:grid-cols-[1fr_auto_auto]" : "md:grid-cols-[1fr_1fr_auto_auto]"}`}>  
+    <div className={`grid gap-2 rounded-2xl bg-background p-3 md:items-end ${valueFollowsLabel ? "md:grid-cols-[1fr_auto_auto]" : "md:grid-cols-[1fr_1fr_auto_auto]"}`}>
       <div className="flex items-center gap-3">
       <label className="min-w-0 flex-1 text-xs text-muted-foreground">
         Label
@@ -456,6 +475,49 @@ function SearchOptionRow({
       </label>
       {supportsMultiFloor && <label className="flex shrink-0 items-center gap-2 text-sm text-foreground"><input type="checkbox" checked={option.multiFloor ?? false} onChange={(event) => onUpdate({ multiFloor: event.target.checked })} className="h-4 w-4 accent-primary" />Multi floor</label>}
       </div>
+
+      {supportsRefinements && (
+        <div className="space-y-2 md:col-span-4">
+          <div>
+            <p className="text-xs font-medium text-foreground">Refinement choices <span className="font-normal text-muted-foreground">(optional)</span></p>
+            <p className="mt-0.5 text-xs text-muted-foreground">Add choices for this type. They will be available in the Add Property form.</p>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {(option.refinements ?? []).length ? (option.refinements ?? []).map((refinement) => (
+              <span key={refinement} className="inline-flex items-center gap-1.5 rounded-full bg-cream px-3 py-1.5 text-sm text-foreground">
+                {refinement}
+                <button
+                  type="button"
+                  onClick={() => onUpdate({ refinements: (option.refinements ?? []).filter((item) => item !== refinement) })}
+                  aria-label={`Remove ${refinement}`}
+                  className="rounded-full text-muted-foreground hover:text-destructive"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </span>
+            )) : <span className="text-xs text-muted-foreground">No choices added yet.</span>}
+          </div>
+          <div className="flex gap-2">
+            <input
+              className="field min-w-0 flex-1"
+              value={refinementDraft}
+              onChange={(event) => setRefinementDraft(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  addRefinements();
+                }
+              }}
+              placeholder={option.label.toLowerCase().includes("villa") ? "e.g. Single storey, Two storey" : "e.g. Standard, Corner"}
+              aria-label={`Add refinement choices for ${option.label}`}
+            />
+            <button type="button" onClick={addRefinements} disabled={!refinementDraft.trim()} className="flex shrink-0 items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-40">
+              <Plus className="h-4 w-4" /> Add
+            </button>
+          </div>
+          <p className="text-[11px] text-muted-foreground">Separate multiple names with commas, or add them one at a time.</p>
+        </div>
+      )}
 
       {/* <label className="text-xs text-muted-foreground">
         Filter value

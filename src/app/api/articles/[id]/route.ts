@@ -15,6 +15,7 @@ export async function GET(
         OR: [{ slug: id }, { id }],
         status: "PUBLISHED",
       },
+      include: { country: { select: { id: true, name: true } }, city: { select: { id: true, name: true } } },
     });
 
     if (!article) {

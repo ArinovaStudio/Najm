@@ -30,6 +30,9 @@ export const articleSchema = z
 
     coverImage: optionalTrimmedString(2000),
 
+    countryId: optionalTrimmedString(100),
+    cityId: optionalTrimmedString(100),
+
     content: z.string().optional().default(""),
 
     status: z.enum(["DRAFT", "PUBLISHED"]).default("DRAFT"),
@@ -44,6 +47,10 @@ export const articleSchema = z
         message: "Select a predefined category or enter a custom category, not both.",
         path: ["category"],
       });
+    }
+
+    if (data.cityId && !data.countryId) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Select a country for this city.", path: ["countryId"] });
     }
 
     if (

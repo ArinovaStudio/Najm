@@ -64,6 +64,7 @@ export async function queryListingsPage(searchParams: URLSearchParams, isAdmin: 
   ];
   const country = searchParams.get("country")?.trim();
   const type = searchParams.get("type");
+  const refinement = searchParams.get("refinement")?.trim();
   const categoryFilter = searchParams.get("category");
   const transaction = searchParams.get("transaction");
   const readiness = searchParams.get("readiness");
@@ -165,6 +166,9 @@ export async function queryListingsPage(searchParams: URLSearchParams, isAdmin: 
   if (transaction === "commercial") where.category = "COMMERCIAL";
   if (readiness === "ready") where.isOffPlan = false;
   if (readiness === "off-plan") where.isOffPlan = true;
+  if (refinement) {
+    extraConditions.push({ details: { path: ["propertyRefinement"], equals: refinement } });
+  }
 
   const furnishingParam = searchParams.get("furnishing");
   const furnishingFilter =

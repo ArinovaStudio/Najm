@@ -4,9 +4,9 @@ import { Check, ChevronDown, Home, Search, type LucideIcon } from "lucide-react"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { CATEGORY_LABELS, type PropertyCategoryKey } from "@/lib/property-categories";
 
-export type HeroOption = { value: string; label: string };
+export type HeroOption = { value: string; label: string; refinements?: string[] };
 
-const TRIGGER = "group relative flex min-w-0 items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition-colors hover:bg-background/60 md:rounded-full md:px-3 md:py-2 md:hover:bg-white/10";
+const TRIGGER = "group relative flex w-full min-w-0 items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition-colors hover:bg-background/60 md:rounded-full md:px-3 md:py-2 md:hover:bg-white/10";
 const SEPARATOR = "md:before:absolute md:before:left-0 md:before:top-1/4 md:before:h-1/2 md:before:w-px md:before:bg-white/25";
 const CONTENT = "z-[80] w-[var(--radix-popover-trigger-width)] min-w-60 rounded-xl border-border bg-background p-1.5 shadow-soft";
 const ROW = "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2.5 text-left text-[13px] hover:bg-primary/10";
@@ -140,59 +140,70 @@ export function HeroDropdown({ icon, label, options, anyLabel, values, onChange,
   );
 }
 
-export function HeroPropertyType({ category, type, typesByCategory, onChange, separator = true, }: {
+export function HeroPropertyType({ category, type, refinement, typesByCategory, onChange, separator = true, }: {
   category: PropertyCategoryKey | undefined;
   type: string;
+  refinement: string;
   typesByCategory: Record<PropertyCategoryKey, HeroOption[]>;
-  onChange: (category: PropertyCategoryKey | undefined, type: string) => void;
+  onChange: (category: PropertyCategoryKey | undefined, type: string, refinement: string) => void;
   separator?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const [hoveredType, setHoveredType] = useState("");
   const keys = Object.keys(typesByCategory) as PropertyCategoryKey[];
   const options = category ? typesByCategory[category] : [];
-  const typeLabel = options.find((option) => option.value === type)?.label ?? type;
-  const summary = type ? typeLabel : category ? `All ${CATEGORY_LABELS[category].toLowerCase()} types` : "All types";
+  const selectedOption = [...typesByCategory.residential, ...typesByCategory.commercial].find((option) => option.value === type);
+  const typeLabel = selectedOption?.label ?? type;
+  const selectedRefinement = selectedOption?.refinements?.find((option) => option.toLowerCase() === refinement.toLowerCase());
+  const summary = type ? `${typeLabel}${selectedRefinement ? ` · ${selectedRefinement}` : ""}` : category ? `All ${CATEGORY_LABELS[category].toLowerCase()} types` : "All types";
+  const hoveredOption = options.find((option) => option.value === hoveredType);
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={(next) => { setOpen(next); if (next) setHoveredType(refinement ? type : ""); }}>
       <Trigger icon={Home} label="Property type" summary={summary} open={open} separator={separator} />
-      <PopoverContent align="start" sideOffset={10} className={CONTENT}>
-        <div className="flex gap-1 rounded-full bg-cream p-1">
-          {keys.map((key) => (
-            <button key={key} type="button" aria-pressed={category === key} onClick={() => onChange(category === key ? undefined : key, "")} className={`flex flex-1 items-center justify-center gap-1.5 rounded-full py-1.5 text-[13px] transition-colors ${category === key ? "bg-primary text-primary-foreground" : "hover:bg-background"}`}>
-              {CATEGORY_LABELS[key]}
-            </button>
-          ))}
-        </div>
-        <div role="listbox" className="mt-1.5 max-h-56 overflow-y-auto overscroll-contain">
-          {!category ? (
-            <p className="px-3 py-2 text-[13px] text-muted-foreground">Choose Residential or Commercial to pick a type.</p>
-          ) : (
-            <>
-              <button type="button" role="option" aria-selected={!type}
-                onClick={() => {
-                  onChange(category, "");
-                  setOpen(false);
-                }}
-                className={`${ROW} ${!type ? "font-medium" : ""}`}
-              >
-                <span className="flex-1 truncate">All {CATEGORY_LABELS[category].toLowerCase()} types</span>
-                {!type && <Check className="h-3.5 w-3.5 shrink-0" />}
-              </button>
-              {options.map((option) => (
-                <button key={option.value} type="button" role="option" aria-selected={type === option.value}
-                  onClick={() => {
-                    onChange(category, option.value);
-                    setOpen(false);
-                  }}
-                  className={`${ROW} ${type === option.value ? "font-medium" : ""}`}
-                >
-                  <span className="flex-1 truncate">{option.label}</span>
-                  {type === option.value && <Check className="h-3.5 w-3.5 shrink-0" />}
+      <PopoverContent align="start" sideOffset={10} className="z-[80] w-[min(520px,calc(100vw-2rem))] rounded-xl border-border bg-background p-1.5 shadow-soft">
+        <div className="flex min-h-56" onMouseLeave={() => setHoveredType("")}>
+          <div className="min-w-0 flex-1">
+            <div className="flex gap-1 rounded-full bg-cream p-1">
+              {keys.map((key) => (
+                <button key={key} type="button" aria-pressed={category === key} onClick={() => { onChange(category === key ? undefined : key, "", ""); setHoveredType(""); }} className={`flex flex-1 items-center justify-center gap-1.5 rounded-full py-1.5 text-[13px] transition-colors ${category === key ? "bg-primary text-primary-foreground" : "hover:bg-background"}`}>
+                  {CATEGORY_LABELS[key]}
                 </button>
               ))}
-            </>
-          )}
+            </div>
+            <div role="listbox" className="mt-1.5 max-h-56 overflow-y-auto overscroll-contain">
+              {!category ? (
+                <p className="px-3 py-2 text-[13px] text-muted-foreground">Choose Residential or Commercial to pick a type.</p>
+              ) : (
+                <>
+                  <button type="button" role="option" aria-selected={!type} onClick={() => { onChange(category, "", ""); setOpen(false); }} className={`${ROW} ${!type ? "font-medium" : ""}`}>
+                    <span className="flex-1 truncate">All {CATEGORY_LABELS[category].toLowerCase()} types</span>
+                    {!type && <Check className="h-3.5 w-3.5 shrink-0" />}
+                  </button>
+                  {options.map((option) => (
+                    <button key={option.value} type="button" role="option" aria-selected={type === option.value} onMouseEnter={() => setHoveredType(option.refinements?.length ? option.value : "")} onFocus={() => setHoveredType(option.refinements?.length ? option.value : "")} onClick={() => { onChange(category, option.value, ""); setOpen(false); }} className={`${ROW} ${type === option.value ? "font-medium" : ""}`}>
+                      <span className="flex-1 truncate">{option.label}</span>
+                      {option.refinements?.length ? <ChevronDown className="h-3.5 w-3.5 -rotate-90" /> : null}
+                      {type === option.value && !refinement && <Check className="h-3.5 w-3.5 shrink-0" />}
+                    </button>
+                  ))}
+                </>
+              )}
+            </div>
+          </div>
+          {hoveredOption?.refinements?.length ? (
+            <div className="ml-1.5 w-1/2 border-l border-border/60 pl-1.5">
+              <p className="px-2.5 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">{hoveredOption.label} refinements</p>
+              <div role="listbox" aria-label={`${hoveredOption.label} refinements`} className="max-h-56 overflow-y-auto">
+                {hoveredOption.refinements.map((option) => (
+                  <button key={option} type="button" role="option" aria-selected={type === hoveredOption.value && refinement === option} onClick={() => { onChange(category, hoveredOption.value, option); setHoveredType(""); setOpen(false); }} className={`${ROW} ${type === hoveredOption.value && refinement === option ? "font-medium text-primary" : ""}`}>
+                    <span className="flex-1 truncate">{option}</span>
+                    {type === hoveredOption.value && refinement === option && <Check className="h-3.5 w-3.5 shrink-0" />}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
         </div>
       </PopoverContent>
     </Popover>

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod/v4";
 import { prisma } from "@/lib/prisma";
 import { guard } from "@/lib/admin-guard";
-import { DEFAULT_WHY_NAJM, toWhyNajmSettings, WHY_NAJM_ICON_KEYS, WHY_NAJM_LIMITS, type WhyNajmSettingsData } from "@/lib/why-najm";
+import { DEFAULT_WHY_NAJM, toWhyNajmSettings, isWhyNajmIcon, WHY_NAJM_LIMITS, type WhyNajmSettingsData } from "@/lib/why-najm";
 
 export const dynamic = "force-dynamic";
 
@@ -10,11 +10,11 @@ const schema = z.object({
   headingAccent: z.string().trim().max(40),
   heading: z.string().trim().min(1).max(60),
   intro: z.string().trim().max(600),
-  stats: z.array(z.object({ value: z.string().trim().min(1).max(24), label: z.string().trim().min(1).max(80) })).max(WHY_NAJM_LIMITS.stats),
+  stats: z.array(z.object({ icon: z.string().refine(isWhyNajmIcon).default("BadgeCheck"), value: z.string().trim().min(1).max(24), label: z.string().trim().min(1).max(80) })).max(WHY_NAJM_LIMITS.stats),
   pillarsTitle: z.string().trim().max(120),
   pillarsAccent: z.string().trim().max(60),
   pillars: z.array(z.object({
-    icon: z.enum(WHY_NAJM_ICON_KEYS),
+    icon: z.string().refine(isWhyNajmIcon),
     title: z.string().trim().min(1).max(80),
     description: z.string().trim().max(400),
   })).max(WHY_NAJM_LIMITS.pillars),

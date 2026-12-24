@@ -22,6 +22,8 @@ type Form = {
   category: string;
   customCategory: string;
   coverImage: string;
+  countryId: string;
+  cityId: string;
   content: string;
   status: "DRAFT" | "PUBLISHED";
 };
@@ -32,6 +34,8 @@ const EMPTY: Form = {
   category: "REAL_ESTATE",
   customCategory: "",
   coverImage: "",
+  countryId: "",
+  cityId: "",
   content: "",
   status: "DRAFT",
 };
@@ -74,6 +78,13 @@ export function ArticleEditor({ id }: { id?: string }) {
   const [loading, setLoading] = useState(!!id);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [countries, setCountries] = useState<{ id: string; name: string }[]>([]);
+  const [cities, setCities] = useState<{ id: string; name: string; countryId: string }[]>([]);
+
+  useEffect(() => {
+    fetch("/api/admin/countries", { cache: "no-store" }).then((r) => r.ok ? r.json() : []).then((rows) => setCountries(Array.isArray(rows) ? rows : [])).catch(() => setCountries([]));
+    fetch("/api/admin/cities", { cache: "no-store" }).then((r) => r.ok ? r.json() : []).then((rows) => setCities(Array.isArray(rows) ? rows : [])).catch(() => setCities([]));
+  }, []);
 
   const set = <K extends keyof Form>(key: K, value: Form[K]) =>
     setForm((current) => ({ ...current, [key]: value }));
@@ -102,6 +113,8 @@ export function ArticleEditor({ id }: { id?: string }) {
           category: article.category ?? "",
           customCategory: article.customCategory ?? "",
           coverImage: article.coverImage ?? "",
+          countryId: article.countryId ?? "",
+          cityId: article.cityId ?? "",
           content: article.content ?? "",
           status: article.status,
         });
@@ -145,6 +158,8 @@ export function ArticleEditor({ id }: { id?: string }) {
             category: form.category || null,
             customCategory: form.customCategory || null,
             coverImage: form.coverImage || null,
+            countryId: form.countryId || null,
+            cityId: form.cityId || null,
             content: form.content,
             status,
           }),
@@ -324,13 +339,23 @@ export function ArticleEditor({ id }: { id?: string }) {
           <Panel className="grid gap-4">
             <h2 className="text-xl font-medium">Details</h2>
 
+            <Field label="Country (optional)">
+              <select className="field" value={form.countryId} onChange={(event) => setForm((current) => ({ ...current, countryId: event.target.value, cityId: "" }))}>
+                <option value="">No country</option>
+                {countries.map((country) => <option key={country.id} value={country.id}>{country.name}</option>)}
+              </select>
+            </Field>
+
+            <Field label="City (optional)" hint={form.countryId ? "Choose a city in the selected country." : "Choose a country first."}>
+              <select className="field disabled:opacity-50" value={form.cityId} disabled={!form.countryId} onChange={(event) => set("cityId", event.target.value)}>
+                <option value="">No city</option>
+                {cities.filter((city) => city.countryId === form.countryId).map((city) => <option key={city.id} value={city.id}>{city.name}</option>)}
+              </select>
+            </Field>
+
             <Field
               label="Predefined category"
-              hint={
-                usingCustomCategory
-                  ? "Disabled while a custom category is entered."
-                  : undefined
-              }
+              {...(usingCustomCategory ? { hint: "Disabled while a custom category is entered." } : {})}
             >
               <select
                 className="field disabled:cursor-not-allowed disabled:opacity-50"

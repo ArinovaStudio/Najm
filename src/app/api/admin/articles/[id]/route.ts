@@ -27,6 +27,7 @@ export async function GET(
   try {
     const article = await prisma.article.findUnique({
       where: { id },
+      include: { country: { select: { id: true, name: true } }, city: { select: { id: true, name: true } } },
     });
 
     if (!article) {
@@ -85,6 +86,14 @@ export async function PUT(
     }
 
     const data = parsed.data;
+    if (data.countryId) {
+      const country = await prisma.country.findUnique({ where: { id: data.countryId }, select: { id: true } });
+      if (!country) return NextResponse.json({ error: "Selected country was not found." }, { status: 400 });
+    }
+    if (data.cityId) {
+      const city = await prisma.city.findUnique({ where: { id: data.cityId }, select: { countryId: true } });
+      if (!city || city.countryId !== data.countryId) return NextResponse.json({ error: "Select a city that belongs to the chosen country." }, { status: 400 });
+    }
     const slug = await uniqueSlug(data.title, async (candidate) => !!(await prisma.article.findUnique({ where: { slug: candidate }, select: { id: true } })), existingArticle.slug, "article");
     const content = sanitizeArticleHtml(data.content);
 
@@ -106,6 +115,8 @@ export async function PUT(
         excerpt: data.excerpt,
         category: data.category ?? null,
         customCategory: data.customCategory,
+        countryId: data.countryId,
+        cityId: data.cityId,
         coverImage: data.coverImage, 
         content,
         readMinutes: estimateReadMinutes(content),
@@ -115,6 +126,7 @@ export async function PUT(
             ? existingArticle.publishedAt ?? new Date()
             : null,
       },
+      include: { country: { select: { id: true, name: true } }, city: { select: { id: true, name: true } } },
     });
 
     return NextResponse.json({

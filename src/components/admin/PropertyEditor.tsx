@@ -186,6 +186,8 @@ export function PropertyEditor({ initial }: { initial: AdminProperty }) {
     Residential: [...EDITOR_CATEGORY_TYPES.Residential],
   });
   const [multiFloorTypes, setMultiFloorTypes] = useState<{ Commercial: string[]; Residential: string[] }>({ Commercial: [], Residential: [] });
+  const [refinementsByType, setRefinementsByType] = useState<Record<string, string[]>>({});
+  const [typeOptionsStatus, setTypeOptionsStatus] = useState<"loading" | "ready" | "error">("loading");
   const [locationOptions, setLocationOptions] = useState<LocationOption[]>([]);
   const [countryOptions, setCountryOptions] = useState<CountryOption[]>([]);
   const [cityOptions, setCityOptions] = useState<CityOption[]>([]);
@@ -210,11 +212,11 @@ export function PropertyEditor({ initial }: { initial: AdminProperty }) {
   });
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/home-search-options", { cache: "no-store" })
+    fetch("/api/admin/home-search-options", { cache: "no-store", credentials: "include" })
       .then((response) =>
         response.ok
           ? (response.json() as Promise<HomeSearchOptions>)
-          : Promise.reject(new Error("Could not load property types.")),
+          : response.json().then((body) => Promise.reject(new Error(body?.error ?? "Could not load property types."))),
       )
       .then((options) => {
         if (cancelled) return;
@@ -226,8 +228,16 @@ export function PropertyEditor({ initial }: { initial: AdminProperty }) {
           Residential: options[CATEGORY_GROUPS.residential].filter((option) => option.multiFloor).map((option) => option.value),
           Commercial: options[CATEGORY_GROUPS.commercial].filter((option) => option.multiFloor).map((option) => option.value),
         });
+        setRefinementsByType(Object.fromEntries(
+          [...options[CATEGORY_GROUPS.residential], ...options[CATEGORY_GROUPS.commercial]]
+            .map((option) => [option.value.toLowerCase(), option.refinements ?? []]),
+        ));
+        setTypeOptionsStatus("ready");
       })
-      .catch(() => undefined);
+      .catch((error: unknown) => {
+        console.error("Could not load property type refinements", error);
+        setTypeOptionsStatus("error");
+      });
     return () => {
       cancelled = true;
     };
@@ -354,6 +364,11 @@ export function PropertyEditor({ initial }: { initial: AdminProperty }) {
     setP((c) => ({ ...c, [k]: v }));
   const setE = <K extends keyof PropertyExtra>(k: K, v: PropertyExtra[K]) =>
     setX((c) => ({ ...c, [k]: v }));
+  const selectPropertyType = (type: string) => {
+    set("type", type as Property["type"]);
+    setE("propertyRefinement", "");
+  };
+  const typeRefinements = refinementsByType[p.type.toLowerCase()] ?? [];
   const multiFloorEnabled = multiFloorTypes[category].some((value) => value.toLowerCase() === p.type.toLowerCase());
   const uploadFloorImage = async (file: File) => {
     setBusyLabel("Uploading floor plan image…");
@@ -646,7 +661,7 @@ export function PropertyEditor({ initial }: { initial: AdminProperty }) {
                 <select
                   className="w-full border-0 bg-transparent py-1 outline-none"
                   value={categoryTypes[category].includes(p.type as never) ? p.type : ""}
-                  onChange={(e) => set("type", e.target.value as Property["type"])}
+                  onChange={(e) => selectPropertyType(e.target.value)}
                 >
                   <option value="" disabled>
                     Select property type
@@ -662,7 +677,7 @@ export function PropertyEditor({ initial }: { initial: AdminProperty }) {
                     <button
                       key={t}
                       type="button"
-                      onClick={() => set("type", t as Property["type"])}
+                      onClick={() => selectPropertyType(t)}
                       className={`flex items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm ${p.type === t ? "font-medium text-primary" : "text-muted-foreground hover:text-foreground"}`}
                     >
                       <span
@@ -674,6 +689,21 @@ export function PropertyEditor({ initial }: { initial: AdminProperty }) {
                 </div>
               </div>
             </div>
+            {typeRefinements.length > 0 && (
+              <F label={`${p.type} refinement`}>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" aria-pressed={!x.propertyRefinement} onClick={() => setE("propertyRefinement", "")} className={`rounded-full px-4 py-2 text-sm transition-colors ${!x.propertyRefinement ? "bg-primary text-primary-foreground" : "bg-cream hover:bg-primary/10"}`}>No refinement</button>
+                  {typeRefinements.map((refinement) => (
+                    <button key={refinement} type="button" aria-pressed={x.propertyRefinement === refinement} onClick={() => setE("propertyRefinement", refinement)} className={`rounded-full px-4 py-2 text-sm transition-colors ${x.propertyRefinement === refinement ? "bg-primary text-primary-foreground" : "bg-cream hover:bg-primary/10"}`}>
+                      {refinement}
+                    </button>
+                  ))}
+                </div>
+                <span className="text-xs text-muted-foreground">Choose an optional refinement for this property type.</span>
+              </F>
+            )}
+            {typeOptionsStatus === "loading" && <p className="text-xs text-muted-foreground">Loading property refinements…</p>}
+            {typeOptionsStatus === "error" && <p role="status" className="text-xs text-destructive">Property type options could not be loaded. Check the search filter settings and database migration.</p>}
             <F label="Status">
               <select
                 className="field"

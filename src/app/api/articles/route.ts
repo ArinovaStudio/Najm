@@ -12,6 +12,7 @@ export async function GET() {
       orderBy: {
         publishedAt: "desc",
       },
+      include: { country: { select: { id: true, name: true } }, city: { select: { id: true, name: true } } },
     });
 
     return Response.json(

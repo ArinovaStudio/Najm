@@ -61,6 +61,7 @@ const propertySchema = z
     published: z.boolean(),
     details: z
       .object({
+        propertyRefinement: z.string().trim().max(120).optional(),
         plot: z.number().nonnegative(),
         floors: z.string().max(100),
         totalFloors: z.union([z.number().int().positive(), z.literal("")]).optional(),
@@ -248,6 +249,25 @@ export async function POST(request: Request) {
       : typeKey.includes("land") || typeKey.includes("plot")
         ? "LAND"
         : "RESIDENTIAL";
+  if (p.details?.propertyRefinement) {
+    const typeOption = await prisma.homeSearchOption.findFirst({
+      where: {
+        enabled: true,
+        group: category === "COMMERCIAL" ? "commercialTypes" : "residentialTypes",
+        value: { equals: p.type, mode: "insensitive" },
+      },
+      select: { refinements: true },
+    });
+    const refinements = Array.isArray(typeOption?.refinements)
+      ? typeOption.refinements.filter((value): value is string => typeof value === "string")
+      : [];
+    if (!refinements.includes(p.details.propertyRefinement)) {
+      return Response.json(
+        { error: "Choose a refinement configured for this property type, or clear the optional refinement." },
+        { status: 400 },
+      );
+    }
+  }
   const listingType: ListingType = p.details?.state === "Rent" ? "RENT" : "SALE";
   const requestedSlug = slugify(p.id || p.title) || `property-${Date.now()}`;
   const slug = await prisma.listing

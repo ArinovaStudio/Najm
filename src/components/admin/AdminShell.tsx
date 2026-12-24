@@ -23,6 +23,7 @@ import {
   Sparkles,
   BadgeCheck,
   UserRound,
+  ChevronDown,
 } from "lucide-react";
 
 import {
@@ -45,27 +46,37 @@ import {
 import { useAdmin } from "@/lib/admin-store";
 import { signOut } from "next-auth/react";
 
-const NAV = [
-  { title: "Dashboard", url: "/admin", icon: LayoutDashboard },
-  { title: "Enquiries", url: "/admin/enquiries", icon: Inbox },
-  { title: "Contacts", url: "/admin/contacts", icon: ContactIcon },
-  { title: "Subscribers", url: "/admin/subscribers", icon: Mail },
-  { title: "Properties", url: "/admin/properties", icon: Building2 },
-  { title: "Projects", url: "/admin/projects", icon: BriefcaseBusiness },
-  { title: "Locations", url: "/admin/locations", icon: MapPin },
-  { title: "Countries", url: "/admin/countries", icon: Globe2 },
-  { title: "Cities", url: "/admin/cities", icon: MapPin },
-  { title: "Destinations", url: "/admin/destinations", icon: MapPin },
-  { title: "Our Team", url: "/admin/our-team", icon: UserRound },
-  { title: "Homepage Search", url: "/admin/search-filters", icon: SlidersHorizontal },
-  { title: "Future Projects", url: "/admin/future-projects", icon: Rocket },
-  { title: "About & Team", url: "/admin/about", icon: Info },
-  { title: "Why Najm", url: "/admin/why-najm", icon: Sparkles },
-  { title: "Promises", url: "/admin/promises", icon: BadgeCheck },
-  // { title: "Staff", url: "/admin/staff", icon: Users },
-  { title: "Contact Info", url: "/admin/contact-info", icon: FileText },
-  { title: "Knowledge Hub", url: "/admin/blog", icon: BookOpen },
+const NAV_GROUPS = [
+  { title: "Enquiries & people", items: [
+    { title: "Enquiries", url: "/admin/enquiries", icon: Inbox },
+    { title: "Contacts", url: "/admin/contacts", icon: ContactIcon },
+    { title: "Subscribers", url: "/admin/subscribers", icon: Mail },
+  ] },
+  { title: "Property inventory", items: [
+    { title: "Properties", url: "/admin/properties", icon: Building2 },
+    { title: "Projects", url: "/admin/projects", icon: BriefcaseBusiness },
+  ] },
+  { title: "Places", items: [
+    { title: "Locations", url: "/admin/locations", icon: MapPin },
+    { title: "Countries", url: "/admin/countries", icon: Globe2 },
+    { title: "Cities", url: "/admin/cities", icon: MapPin },
+    { title: "Destinations", url: "/admin/destinations", icon: MapPin },
+  ] },
+  { title: "Website content", items: [
+    { title: "Our Team", url: "/admin/our-team", icon: UserRound },
+    { title: "Homepage Search", url: "/admin/search-filters", icon: SlidersHorizontal },
+    { title: "Future Projects", url: "/admin/future-projects", icon: Rocket },
+    { title: "About & Team", url: "/admin/about", icon: Info },
+    { title: "Why Najm", url: "/admin/why-najm", icon: Sparkles },
+    { title: "Promises", url: "/admin/promises", icon: BadgeCheck },
+    { title: "Contact Info", url: "/admin/contact-info", icon: FileText },
+    { title: "Knowledge Hub", url: "/admin/blog", icon: BookOpen },
+  ] },
 ] as const;
+
+/*
+  // { title: "Staff", url: "/admin/staff", icon: Users },
+*/
 
 function AppSidebar() {
   const { state } = useSidebar();
@@ -73,6 +84,12 @@ function AppSidebar() {
   const path = usePathname().replace(/\/$/, "") || "/";
   const { user, can } = useAdmin();
   const [newCount, setNewCount] = useState(0);
+  const activeGroup = NAV_GROUPS.find((group) => group.items.some((item) => path.startsWith(item.url)))?.title ?? NAV_GROUPS[0].title;
+  const [openGroups, setOpenGroups] = useState<string[]>([activeGroup]);
+
+  useEffect(() => {
+    setOpenGroups((current) => current.includes(activeGroup) ? current : [...current, activeGroup]);
+  }, [activeGroup]);
 
   useEffect(() => {
     const refresh = () =>
@@ -103,35 +120,64 @@ function AppSidebar() {
       </SidebarHeader>
 
       <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupLabel>Manage</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {NAV.map((n) => (
-                <SidebarMenuItem key={n.url}>
-                  <SidebarMenuButton
-                    asChild
-                    isActive={n.url === "/admin" ? path === n.url : path.startsWith(n.url)}
-                    tooltip={n.title}
-                    size="lg"
-                    className="rounded-full data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:hover:bg-primary data-[active=true]:hover:text-primary-foreground"
-                  >
-                    <Link href={n.url}>
-                      <n.icon className="h-5 w-5" />
-                      <span className="text-base">{n.title}</span>
-                    </Link>
-                  </SidebarMenuButton>
-
-                  {n.title === "Enquiries" && newCount > 0 && (
-                    <SidebarMenuBadge className="rounded-full bg-primary text-primary-foreground">
-                      {newCount}
-                    </SidebarMenuBadge>
-                  )}
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
+        <SidebarGroup className="pb-0">
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                asChild
+                isActive={path === "/admin"}
+                tooltip="Dashboard"
+                size="lg"
+                className="rounded-full data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:hover:bg-primary data-[active=true]:hover:text-primary-foreground"
+              >
+                <Link href="/admin">
+                  <LayoutDashboard className="h-5 w-5" />
+                  <span className="text-base">Dashboard</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
         </SidebarGroup>
+        {NAV_GROUPS.map((group) => {
+          const isOpen = openGroups.includes(group.title);
+          const groupActive = group.items.some((item) => path.startsWith(item.url));
+          return (
+            <SidebarGroup key={group.title} className="gap-1">
+              <button
+                type="button"
+                aria-expanded={isOpen}
+                onClick={() => setOpenGroups((current) => isOpen ? current.filter((title) => title !== group.title) : [...current, group.title])}
+                className={`flex h-9 w-full items-center justify-between rounded-lg px-3 text-left text-xs font-semibold uppercase tracking-[0.08em] transition-colors hover:bg-sidebar-accent ${groupActive ? "text-primary" : "text-muted-foreground"}`}
+              >
+                <span className="truncate">{group.title}</span>
+                <ChevronDown className={`h-4 w-4 shrink-0 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`} />
+              </button>
+              {isOpen && <SidebarGroupContent className="animate-in fade-in slide-in-from-top-1 duration-200">
+                <SidebarMenu className="border-l border-sidebar-border/80 ml-1 pl-1">
+                  {group.items.map((n) => (
+                    <SidebarMenuItem key={n.url}>
+                      <SidebarMenuButton
+                        asChild
+                        isActive={path.startsWith(n.url)}
+                        tooltip={n.title}
+                        size="lg"
+                        className="rounded-full data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:hover:bg-primary data-[active=true]:hover:text-primary-foreground"
+                      >
+                        <Link href={n.url}>
+                          <n.icon className="h-5 w-5" />
+                          <span className="text-base">{n.title}</span>
+                        </Link>
+                      </SidebarMenuButton>
+                      {n.title === "Enquiries" && newCount > 0 && (
+                        <SidebarMenuBadge className="right-2 rounded-full bg-primary text-primary-foreground">{newCount}</SidebarMenuBadge>
+                      )}
+                    </SidebarMenuItem>
+                  ))}
+                </SidebarMenu>
+              </SidebarGroupContent>}
+            </SidebarGroup>
+          );
+        })}
 
         <SidebarGroup>
           <SidebarGroupLabel>Website</SidebarGroupLabel>
