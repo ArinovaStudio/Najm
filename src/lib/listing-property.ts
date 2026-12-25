@@ -51,6 +51,7 @@ export function listingToProperty(listing: ListingWithMedia): AdminProperty {
     featured: listing.featured,
     featuredPlacement: listing.featuredPlacement,
     status: listing.isOffPlan ? "Off-plan" : "Ready",
+    workflow: listing.status,
     year: listing.yearBuilt ?? new Date(listing.createdAt).getFullYear(),
     ...(listing.years != null ? { years: listing.years } : {}),
     amenities: listing.amenities.map(normalizeAmenity),
@@ -66,6 +67,9 @@ export function listingToProperty(listing: ListingWithMedia): AdminProperty {
         details.video ??
         "",
     } as PropertyExtra,
+    ...(listing.developerGuide && typeof listing.developerGuide === "object"
+      ? { developerGuide: listing.developerGuide as Record<string, string> }
+      : {}),
     ...(listing.agent
       ? {
           assignedAgent: {

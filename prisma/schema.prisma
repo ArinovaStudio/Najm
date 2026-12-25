@@ -100,6 +100,7 @@ enum PropertyCategory {
 enum ListingStatus {
   DRAFT
   PENDING_REVIEW
+  PAUSED
   LIVE
   REJECTED
   EXPIRED
@@ -198,6 +199,8 @@ model Listing {
   titleAr           String?
   locationAr        String?
   details           Json      @default("{}")
+  // Optional fields from the developer listing specification. Kept nullable so existing listings need no backfill.
+  developerGuide    Json?
 
   status            ListingStatus @default(DRAFT)
   rejectionReason   String?

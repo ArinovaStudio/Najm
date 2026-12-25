@@ -85,6 +85,8 @@ export type AdminProperty = Property & {
   cityId?: string;
   locationId?: string;
   currencyCode?: string;
+  developerGuide?: Record<string, string>;
+  workflow?: "DRAFT" | "PENDING_REVIEW" | "PAUSED" | "LIVE" | "REJECTED" | "EXPIRED" | "SOLD_OR_RENTED" | "ARCHIVED";
   details?: PropertyExtra;
 };
 

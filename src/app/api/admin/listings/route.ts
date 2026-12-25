@@ -59,6 +59,7 @@ const propertySchema = z
       .max(100),
     views: z.number().int().nonnegative().optional(),
     published: z.boolean(),
+    workflow: z.enum(["DRAFT", "PENDING_REVIEW", "PAUSED", "LIVE", "REJECTED", "EXPIRED", "SOLD_OR_RENTED", "ARCHIVED"]).optional(),
     details: z
       .object({
         propertyRefinement: z.string().trim().max(120).optional(),
@@ -89,6 +90,7 @@ const propertySchema = z
         priceGrowth5yr: z.number().min(-100).max(1000).optional(),
       })
       .optional(),
+    developerGuide: z.record(z.string().trim().max(100), z.string().trim().max(5000)).optional(),
   })
   .superRefine((property, context) => {
     if (property.investment) {
@@ -347,8 +349,11 @@ export async function POST(request: Request) {
     tier: p.investment?.label ?? null,
     badge: p.short || null,
     details,
-    status: p.published ? ("LIVE" as const) : ("DRAFT" as const),
-    publishedAt: p.published ? new Date() : null,
+    developerGuide: p.developerGuide
+      ? (p.developerGuide as Prisma.InputJsonValue)
+      : Prisma.DbNull,
+    status: p.workflow ?? (p.published ? ("LIVE" as const) : ("DRAFT" as const)),
+    publishedAt: (p.workflow ? p.workflow === "LIVE" : p.published) ? new Date() : null,
   };
   try {
     const result = await prisma.$transaction(async (tx) => {

@@ -157,6 +157,7 @@ const SECTIONS = [
   "Location",
   "Agent & SEO",
   "Investment",
+  "Developer guide details",
   "Visibility",
 ] as const;
 const PAYMENT_STAGES = ["Down payment", "During Construction", "On handover"] as const;
@@ -165,6 +166,95 @@ const EDITOR_CATEGORY_TYPES = {
   Commercial: CATEGORY_TYPES.commercial,
   Residential: CATEGORY_TYPES.residential,
 } as const;
+
+const DEVELOPER_GUIDE_SECTIONS = [
+  {
+    title: "Project & availability",
+    fields: [
+      ["phaseBuilding", "Phase / building"],
+      ["model", "Model / unit reference"],
+      ["saleClassification", "Primary sale or resale"],
+      ["constructionStatus", "Construction status (ready / under construction / off-plan)"],
+      ["availability", "Availability (available / limited / reserved / sold / pending confirmation)"],
+      ["signatureLocations", "Signature locations (separate with commas)"],
+      ["community", "Community"],
+      ["lifestyleTags", "Lifestyle tags (separate with commas)"],
+    ],
+  },
+  {
+    title: "Areas, pricing & ownership",
+    fields: [
+      ["internalArea", "Internal / saleable area"],
+      ["areaBasis", "Area basis (built-up / net / gross / plot)"],
+      ["areaUnit", "Area unit (m² / ft²)"],
+      ["balconyTerrace", "Balcony / terrace area"],
+      ["finishLevel", "Finish level"],
+      ["views", "Views (separate with commas)"],
+      ["priceDisplay", "Price display (fixed / from / range / upon request)"],
+      ["maximumPrice", "Maximum price for range"],
+      ["originalPrice", "Original price"],
+      ["discount", "Discount"],
+      ["offerExpiry", "Offer expiry date"],
+      ["purchaseCosts", "Purchase costs / fees"],
+      ["ownershipType", "Ownership type"],
+      ["ownershipTerm", "Ownership term"],
+    ],
+  },
+  {
+    title: "Payment, eligibility & verification",
+    fields: [
+      ["paymentOption", "Payment option (full / installments / mortgage)"],
+      ["bookingAmount", "Booking amount"],
+      ["bookingTreatment", "How the booking amount is treated"],
+      ["postHandover", "Post-handover payment"],
+      ["paymentFrequency", "Payment frequency"],
+      ["financingStatus", "Financing status"],
+      ["eligibleBuyers", "Eligible buyers"],
+      ["restrictions", "Buyer restrictions"],
+      ["residencyRelevance", "Residency relevance"],
+      ["eligibilityNotes", "Eligibility notes"],
+      ["permitLicense", "Permit / licence number"],
+      ["verificationSource", "Verification source"],
+    ],
+  },
+  {
+    title: "Brand, marketing & internal records",
+    fields: [
+      ["brandedResidence", "Branded residence (yes / no)"],
+      ["brandName", "Brand name"],
+      ["operator", "Operator"],
+      ["exclusiveServices", "Exclusive services (separate with commas)"],
+      ["layoutSummary", "Layout summary"],
+      ["locationAdvantages", "Location advantages"],
+      ["additionalDetails", "Additional buyer details"],
+      ["projectBrochure", "Project brochure URL"],
+      ["paymentDocument", "Payment document URL"],
+      ["masterplan", "Masterplan URL"],
+      ["virtualTour", "Virtual tour URL"],
+      ["otherDocuments", "Other document URLs (separate with commas)"],
+      ["sourceMaterial", "Source material / source URL"],
+      ["stockVerifiedAt", "Stock verified date"],
+      ["nextReviewAt", "Next review date"],
+      ["internalNotes", "Internal notes"],
+    ],
+  },
+] as const;
+const GUIDE_SELECT_OPTIONS: Record<string, string[]> = {
+  saleClassification: ["Primary sale", "Resale"],
+  constructionStatus: ["Ready", "Under construction", "Off-plan"],
+  availability: ["Available", "Limited", "Reserved", "Sold", "Pending confirmation"],
+  areaBasis: ["Built-up", "Net", "Gross", "Plot"],
+  areaUnit: ["m²", "ft²"],
+  priceDisplay: ["Fixed price", "From price", "Price range", "Upon request"],
+  paymentOption: ["Full payment", "Installments", "Mortgage", "Multiple options"],
+  financingStatus: ["Available", "Not available", "To be confirmed"],
+  brandedResidence: ["Yes", "No"],
+  workflow: ["Draft", "In review", "Paused", "Archived"],
+};
+const GUIDE_NUMBER_FIELDS = new Set([
+  "internalArea", "balconyTerrace", "maximumPrice", "originalPrice", "discount",
+  "purchaseCosts", "bookingAmount",
+]);
 
 export function PropertyEditor({ initial }: { initial: AdminProperty }) {
   const { properties, saveProperty } = useAdmin();
@@ -401,11 +491,14 @@ export function PropertyEditor({ initial }: { initial: AdminProperty }) {
       );
     const missing = [
       !p.title.trim() && "title",
+      !p.type.trim() && "property type",
+      !(p.developerGuide?.["constructionStatus"] || p.status) && "construction status",
       (!validGeography || !validLocation) && "country and city, with a matching location if selected",
       !p.district.trim() && "district",
       p.price <= 0 && "price",
       p.area <= 0 && "area",
       p.images.length === 0 && "a photo",
+      !p.short.trim() && !p.description.trim() && "a property description",
       p.investment && !((p.investment.yield ?? 0) > 0) && "gross yield (investment)",
       p.investment && !((x.annualRent ?? 0) > 0) && "estimated annual rent (investment)",
     ].filter(Boolean);
@@ -420,6 +513,10 @@ export function PropertyEditor({ initial }: { initial: AdminProperty }) {
     try {
       const property = {
         ...p,
+        developerGuide: {
+          ...(p.developerGuide ?? {}),
+          constructionStatus: p.developerGuide?.["constructionStatus"] ?? p.status,
+        },
         amenities: p.amenities
           .map(normalizeAmenity)
           .filter((amenity) => amenity.name.trim())
@@ -556,7 +653,7 @@ export function PropertyEditor({ initial }: { initial: AdminProperty }) {
         <div className="flex min-w-0 flex-col gap-6">
           <Section
             title="Photos"
-            hint="Upload from your computer. The first photo is the cover; use the arrows to reorder."
+            hint="At least one photo is required. The first photo is the cover; use the arrows to reorder."
           >
             <div className="grid grid-cols-2 gap-3 sm:col-span-2 sm:grid-cols-4">
               {p.images.map((src, i) => (
@@ -616,7 +713,7 @@ export function PropertyEditor({ initial }: { initial: AdminProperty }) {
           </Section>
 
           <Section title="Basics">
-            <F label="Title" wide>
+            <F label="Title *" wide>
               <input
                 className="field"
                 value={p.title}
@@ -656,7 +753,7 @@ export function PropertyEditor({ initial }: { initial: AdminProperty }) {
               </div>
             </div>
             <div className="sm:col-span-2">
-              <p className="mb-2 px-1 text-sm text-muted-foreground">Property Type</p>
+              <p className="mb-2 px-1 text-sm text-muted-foreground">Property Type *</p>
               <div className="rounded-2xl bg-cream p-4">
                 <select
                   className="w-full border-0 bg-transparent py-1 outline-none"
@@ -704,17 +801,7 @@ export function PropertyEditor({ initial }: { initial: AdminProperty }) {
             )}
             {typeOptionsStatus === "loading" && <p className="text-xs text-muted-foreground">Loading property refinements…</p>}
             {typeOptionsStatus === "error" && <p role="status" className="text-xs text-destructive">Property type options could not be loaded. Check the search filter settings and database migration.</p>}
-            <F label="Status">
-              <select
-                className="field"
-                value={p.status}
-                onChange={(e) => set("status", e.target.value as Property["status"])}
-              >
-                <option>Ready</option>
-                <option>Off-plan</option>
-              </select>
-            </F>
-            <F label="Country">
+            <F label="Country *">
               <select
                 className="field"
                 value={p.countryId ?? ""}
@@ -737,7 +824,7 @@ export function PropertyEditor({ initial }: { initial: AdminProperty }) {
                 ))}
               </select>
             </F>
-            <F label="City">
+            <F label="City *">
               <select
                 className="field"
                 value={p.cityId ?? ""}
@@ -832,7 +919,7 @@ export function PropertyEditor({ initial }: { initial: AdminProperty }) {
                 Choose a project managed in Admin → Projects, or leave unassigned.
               </span>
             </F>
-            <F label="District">
+            <F label="District *">
               <input
                 className="field"
                 value={p.district}
@@ -868,7 +955,7 @@ export function PropertyEditor({ initial }: { initial: AdminProperty }) {
           </Section>
 
           <Section title="Price & size">
-            <F label={`Price (${currencyCode})`}>
+            <F label={`Price (${currencyCode}) *`}>
               <input
                 className="field"
                 type="number"
@@ -886,7 +973,7 @@ export function PropertyEditor({ initial }: { initial: AdminProperty }) {
                 onChange={(e) => setE("serviceCharge", Number(e.target.value))}
               />
             </F>
-            <F label="Built-up area (m²)">
+            <F label="Built-up area (m²) *">
               <input
                 className="field"
                 type="number"
@@ -1204,6 +1291,64 @@ export function PropertyEditor({ initial }: { initial: AdminProperty }) {
             </F>
           </Section>
 
+          <section id={slug("Developer guide details")} className="scroll-mt-24 rounded-[1.75rem] bg-background p-6 md:p-8">
+            <h2 className="text-2xl font-medium tracking-tight">Developer guide details</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Optional project, ownership, payment and marketing details from the developer specification.
+              These are saved with the listing and can be completed later.
+            </p>
+            <div className="mt-6 space-y-7">
+              {DEVELOPER_GUIDE_SECTIONS.map((group) => (
+                <div key={group.title}>
+                  <h3 className="mb-3 text-base font-medium">{group.title}</h3>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    {group.fields.map(([key, label]) => {
+                      const value = p.developerGuide?.[key] ?? (key === "constructionStatus" ? p.status : "");
+                      const multiline = ["eligibilityNotes", "exclusiveServices", "layoutSummary", "locationAdvantages", "additionalDetails", "internalNotes"].includes(key);
+                      const date = key === "offerExpiry" || key === "stockVerifiedAt" || key === "nextReviewAt";
+                      const selectOptions = GUIDE_SELECT_OPTIONS[key];
+                      return (
+                        <F key={key} label={`${label}${key === "constructionStatus" ? " *" : " (optional)"}`} wide={multiline}>
+                          {selectOptions ? (
+                            <select
+                              className="field"
+                              value={value}
+                              onChange={(event) => {
+                                const nextValue = event.target.value;
+                                set("developerGuide", { ...(p.developerGuide ?? {}), [key]: nextValue });
+                                if (key === "constructionStatus") set("status", nextValue === "Off-plan" ? "Off-plan" : "Ready");
+                              }}
+                            >
+                              <option value="">Choose (optional)</option>
+                              {selectOptions.map((option) => <option key={option}>{option}</option>)}
+                            </select>
+                          ) : multiline ? (
+                            <textarea
+                              className="field resize-y rounded-2xl"
+                              rows={3}
+                              value={value}
+                              onChange={(event) => set("developerGuide", { ...(p.developerGuide ?? {}), [key]: event.target.value })}
+                            />
+                          ) : (
+                            <input
+                              className="field"
+                              type={date ? "date" : GUIDE_NUMBER_FIELDS.has(key) ? "number" : "text"}
+                              min={GUIDE_NUMBER_FIELDS.has(key) ? 0 : undefined}
+                              step={GUIDE_NUMBER_FIELDS.has(key) ? "any" : undefined}
+                              value={value}
+                              onChange={(event) => set("developerGuide", { ...(p.developerGuide ?? {}), [key]: event.target.value })}
+                              placeholder={key === "signatureLocations" || key === "lifestyleTags" || key === "views" || key === "exclusiveServices" || key === "otherDocuments" ? "Separate multiple values with commas" : undefined}
+                            />
+                          )}
+                        </F>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
           <Section title="Investment">
             <label className="flex items-center justify-between gap-4 rounded-2xl bg-cream p-5 sm:col-span-2">
               <span>
@@ -1281,6 +1426,30 @@ export function PropertyEditor({ initial }: { initial: AdminProperty }) {
           </Section>
 
           <Section title="Visibility">
+            <F label="Workflow status">
+              <select
+                className="field"
+                value={p.workflow ?? (p.published ? "LIVE" : "DRAFT")}
+                onChange={(event) => {
+                  const workflow = event.target.value as NonNullable<AdminProperty["workflow"]>;
+                  setP((current) => ({
+                    ...current,
+                    workflow,
+                    published: workflow === "LIVE",
+                  }));
+                }}
+              >
+                <option value="DRAFT">Draft</option>
+                <option value="PENDING_REVIEW">In review</option>
+                <option value="PAUSED">Paused</option>
+                <option value="LIVE">Live</option>
+                <option value="REJECTED">Rejected</option>
+                <option value="EXPIRED">Expired</option>
+                <option value="SOLD_OR_RENTED">Sold / rented</option>
+                <option value="ARCHIVED">Archived</option>
+              </select>
+              <span className="text-xs text-muted-foreground">Only Live listings appear on the public website.</span>
+            </F>
             <label className="flex items-center justify-between gap-4 rounded-2xl bg-cream p-5 sm:col-span-2">
               <span>
                 <span className="block font-medium">Live on website</span>
@@ -1288,7 +1457,10 @@ export function PropertyEditor({ initial }: { initial: AdminProperty }) {
                   Hidden listings stay in the admin only.
                 </span>
               </span>
-              <Switch checked={p.published} onCheckedChange={(v) => set("published", v)} />
+              <Switch
+                checked={p.published}
+                onCheckedChange={(v) => setP((current) => ({ ...current, published: v, workflow: v ? "LIVE" : "DRAFT" }))}
+              />
             </label>
             <label className="flex items-center justify-between gap-4 rounded-2xl bg-cream p-5 sm:col-span-2">
               <span>
