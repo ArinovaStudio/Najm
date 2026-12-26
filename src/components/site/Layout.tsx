@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { MobileNavigation } from "@/components/site/MobileNavigation";
 import { WhatsappLogo, WhatsappLogoIcon } from "@phosphor-icons/react";
 import { ChevronDown, Menu, Phone, Video, X } from "lucide-react";
 import { toast } from "sonner";
@@ -50,6 +51,7 @@ export function Nav() {
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const closeMobileNavigation = useCallback(() => setOpen(false), []);
   const [advisorOpen, setAdvisorOpen] = useState(false);
   const [internationalOpen, setInternationalOpen] = useState(false);
   const [countries, setCountries] = useState<{ name: string; cities: string[] }[]>([]);
@@ -110,7 +112,7 @@ export function Nav() {
   const phoneHref = phone ? `tel:${phone.replace(/[^+\d]/g, "")}` : "";
   const whatsappHref = whatsapp ? `https://wa.me/${whatsapp.replace(/\D/g, "")}` : "";
   return (
-    <header className="fixed inset-x-0 top-0 z-50 px-8 pt-8">
+    <header className="fixed inset-x-0 top-0 z-50 px-4 pt-4 sm:px-8 sm:pt-8">
       <nav
         className={`relative mx-auto flex items-center justify-between rounded-xl border border-border/50 py-3 pl-4 pr-2 transition-colors duration-500 sm:pl-5 ${scrolled ? "bg-background/95 shadow-sm backdrop-blur-xl" : "bg-background/90 shadow-sm backdrop-blur-xl"}`}
       >
@@ -389,7 +391,7 @@ export function Nav() {
           <button
             className="rounded-lg p-2 text-primary hover:bg-cream"
             onClick={() => setOpen(!open)}
-            aria-label="Menu"
+            aria-label="Open navigation"
             aria-expanded={open}
           >
             {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -397,163 +399,14 @@ export function Nav() {
         </div>
       </nav>
       {open && (
-        <div className="mx-auto mt-2 flex max-w-6xl flex-col gap-1 rounded-2xl border border-border bg-background p-4 text-base shadow-xl xl:hidden">
-          <Link
-            href="/"
-            onClick={(event) => {
-              event.preventDefault();
-              navigateWithLoader("/");
-            }}
-          >
-            Home
-          </Link>
-          <Link
-            href="/properties"
-            onClick={(event) => {
-              event.preventDefault();
-              navigateWithLoader("/properties");
-            }}
-          >
-            Properties
-          </Link>
-          {/* <Link
-            href="/#featured-projects"
-            onClick={(event) => {
-              event.preventDefault();
-              if (pathname === "/") {
-                setOpen(false);
-                document
-                  .getElementById("featured-projects")
-                  ?.scrollIntoView({ behavior: "smooth" });
-              } else navigateWithLoader("/#featured-projects");
-            }}
-          >
-            Projects
-          </Link> */}
-          <button
-            type="button"
-            onClick={() => setInternationalOpen((value) => !value)}
-            className="flex items-center justify-between py-2 text-left"
-          >
-            International
-            <ChevronDown className="h-4 w-4" />
-          </button>
-          {internationalOpen &&
-            (countries.length ? (
-              countries.map((country) => (
-                <div key={country.name} className="pl-3">
-                  <Link
-                    className="block py-2 text-sm font-medium"
-                    href={`/properties?country=${encodeURIComponent(country.name)}`}
-                    onClick={(event) => {
-                      event.preventDefault();
-                      navigateWithLoader(`/properties?country=${encodeURIComponent(country.name)}`);
-                    }}
-                  >
-                    {country.name}
-                  </Link>
-                  <div className="flex flex-wrap gap-x-4 gap-y-2 border-l border-border pl-3 pb-2">
-                    {country.cities.map((city) => (
-                      <Link
-                        key={city}
-                        className="text-sm text-muted-foreground hover:text-primary"
-                        href={`/properties?country=${encodeURIComponent(country.name)}&city=${encodeURIComponent(city)}`}
-                        onClick={(event) => {
-                          event.preventDefault();
-                          navigateWithLoader(
-                            `/properties?country=${encodeURIComponent(country.name)}&city=${encodeURIComponent(city)}`,
-                          );
-                        }}
-                      >
-                        {city}
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              ))
-            ) : (
-              <span className="pl-4 text-sm text-muted-foreground">No active countries</span>
-            ))}
-          <Link
-            href="/knowledge"
-            onClick={(event) => {
-              event.preventDefault();
-              navigateWithLoader("/knowledge");
-            }}
-          >
-            Knowledge Hub
-          </Link>
-          <Link
-            href="/our-team"
-            onClick={(event) => {
-              event.preventDefault();
-              navigateWithLoader("/our-team");
-            }}
-          >
-            Our Team
-          </Link>
-          <Link
-            href="/about"
-            onClick={(event) => {
-              event.preventDefault();
-              navigateWithLoader("/about");
-            }}
-          >
-            About Us
-          </Link>
-          <Link
-            href="/contact"
-            onClick={(event) => {
-              event.preventDefault();
-              navigateWithLoader("/contact");
-            }}
-          >
-            Contact
-          </Link>
-          <button
-            type="button"
-            onClick={() => setAdvisorOpen((value) => !value)}
-            className="flex items-center justify-between rounded-lg bg-primary px-4 py-3 font-medium text-primary-foreground"
-          >
-            Speak to an Advisor
-            <ChevronDown className="h-4 w-4" />
-          </button>
-          {advisorOpen && (
-            <div className="flex flex-col gap-3 rounded-lg bg-cream p-3 text-sm">
-              {whatsapp && (
-                <a href={whatsappHref} target="_blank" rel="noreferrer">
-                  WhatsApp <span className="text-muted-foreground">· Chat with an advisor</span>
-                </a>
-              )}
-              {phone && (
-                <a href={phoneHref}>
-                  Call Us <span className="text-muted-foreground">· Speak directly</span>
-                </a>
-              )}
-              {whatsapp ? (
-                <a
-                  href={`${whatsappHref}?text=${encodeURIComponent("Hello, I would like to arrange an online meeting with a Najm Estates advisor.")}`}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Book Online Meeting{" "}
-                  <span className="text-muted-foreground">· Virtual property consultation</span>
-                </a>
-              ) : (
-                <Link
-                  href="/contact?meeting=1"
-                  onClick={(event) => {
-                    event.preventDefault();
-                    navigateWithLoader("/contact?meeting=1");
-                  }}
-                >
-                  Book Online Meeting{" "}
-                  <span className="text-muted-foreground">· Virtual property consultation</span>
-                </Link>
-              )}
-            </div>
-          )}
-        </div>
+        <MobileNavigation
+          pathname={pathname}
+          countries={countries}
+          phone={phone}
+          whatsapp={whatsapp}
+          onClose={closeMobileNavigation}
+          onNavigate={navigateWithLoader}
+        />
       )}
     </header>
   );

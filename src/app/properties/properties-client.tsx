@@ -78,7 +78,38 @@ function PropertiesPage({ initial }: { initial?: { query: string; data: ListingP
   const [error, setError] = useState("");
   const [mobileOpen, setMobileOpen] = useState(false);
   const [filterSheetHeight, setFilterSheetHeight] = useState(72);
-  const filterSheetDrag = useRef<{ startY: number; startHeight: number } | null>(null);
+  const beginSheetResize = (startY: number, input: "pointer" | "touch") => {
+    const startHeight = filterSheetHeight;
+    const move = (clientY: number) => {
+      if (!window.innerHeight) return;
+      const deltaPercent = ((startY - clientY) / window.innerHeight) * 100;
+      setFilterSheetHeight(Math.max(40, Math.min(86, Math.round(startHeight + deltaPercent))));
+    };
+    const onPointerMove = (event: PointerEvent) => move(event.clientY);
+    const onTouchMove = (event: TouchEvent) => {
+      const touch = event.touches[0];
+      if (!touch) return;
+      event.preventDefault();
+      move(touch.clientY);
+    };
+    const stop = () => {
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", stop);
+      window.removeEventListener("pointercancel", stop);
+      window.removeEventListener("touchmove", onTouchMove);
+      window.removeEventListener("touchend", stop);
+      window.removeEventListener("touchcancel", stop);
+    };
+    if (input === "pointer") {
+      window.addEventListener("pointermove", onPointerMove, { passive: true });
+      window.addEventListener("pointerup", stop, { once: true });
+      window.addEventListener("pointercancel", stop, { once: true });
+    } else {
+      window.addEventListener("touchmove", onTouchMove, { passive: false });
+      window.addEventListener("touchend", stop, { once: true });
+      window.addEventListener("touchcancel", stop, { once: true });
+    }
+  };
   const [recommended, setRecommended] = useState<Property[]>([]);
   const sentinel = useRef<HTMLDivElement>(null);
   const pageRef = useRef(1);
@@ -327,6 +358,7 @@ function PropertiesPage({ initial }: { initial?: { query: string; data: ListingP
           <div className="grid grid-cols-2 gap-2 md:grid-cols-4 md:items-center">
             <OptionSelectDropdown
               label="Country"
+              mobileSheet
               options={countries}
               value={selectedCountry}
               placeholder="All Countries"
@@ -340,6 +372,7 @@ function PropertiesPage({ initial }: { initial?: { query: string; data: ListingP
             />
             <OptionSelectDropdown
               label="City"
+              mobileSheet
               options={countryCities}
               value={search.city ?? ""}
               placeholder="All Cities"
@@ -348,6 +381,7 @@ function PropertiesPage({ initial }: { initial?: { query: string; data: ListingP
             />
             <OptionSelectDropdown
               label="Property Type"
+              mobileSheet
               options={quickTypeOptions}
               value={selectedQuickType}
               placeholder="All Property Types"
@@ -360,6 +394,7 @@ function PropertiesPage({ initial }: { initial?: { query: string; data: ListingP
             />
             <OptionSelectDropdown
               label="Budget"
+              mobileSheet
               options={countryBudgetOptions}
               value={search.budget ?? ""}
               placeholder={`All Budgets${countryCurrency ? ` (${countryCurrency})` : ""}`}
@@ -424,34 +459,15 @@ function PropertiesPage({ initial }: { initial?: { query: string; data: ListingP
                   aria-valuenow={filterSheetHeight}
                   tabIndex={0}
                   onPointerDown={(event) => {
-                    filterSheetDrag.current = {
-                      startY: event.clientY,
-                      startHeight: filterSheetHeight,
-                    };
-                    event.currentTarget.setPointerCapture(event.pointerId);
+                    if (event.pointerType === "touch") return;
+                    beginSheetResize(event.clientY, "pointer");
                     event.preventDefault();
                   }}
-                  onPointerMove={(event) => {
-                    if (!filterSheetDrag.current || window.innerHeight === 0) return;
-                    const deltaPercent =
-                      ((filterSheetDrag.current.startY - event.clientY) / window.innerHeight) * 100;
-                    setFilterSheetHeight(
-                      Math.max(
-                        40,
-                        Math.min(
-                          86,
-                          Math.round(filterSheetDrag.current.startHeight + deltaPercent),
-                        ),
-                      ),
-                    );
-                  }}
-                  onPointerUp={(event) => {
-                    filterSheetDrag.current = null;
-                    if (event.currentTarget.hasPointerCapture(event.pointerId))
-                      event.currentTarget.releasePointerCapture(event.pointerId);
-                  }}
-                  onPointerCancel={() => {
-                    filterSheetDrag.current = null;
+                  onTouchStart={(event) => {
+                    const touch = event.touches[0];
+                    if (!touch) return;
+                    beginSheetResize(touch.clientY, "touch");
+                    event.preventDefault();
                   }}
                   onKeyDown={(event) => {
                     if (event.key === "ArrowUp")

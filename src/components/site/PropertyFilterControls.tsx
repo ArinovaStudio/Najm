@@ -15,6 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { useBottomSheetResize } from "@/hooks/use-bottom-sheet-resize";
 
 function MobileBottomSelect({
   label,
@@ -32,6 +33,7 @@ function MobileBottomSelect({
   disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const sheetResize = useBottomSheetResize();
   const selected = options.find((option) => option.value === value)?.label ?? placeholder;
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -40,13 +42,28 @@ function MobileBottomSelect({
         disabled={disabled}
         onClick={() => setOpen(true)}
         aria-label={label}
-        className="flex min-h-12 w-full items-center justify-between rounded-xl border border-border/70 bg-cream px-3.5 py-2.5 text-left text-sm disabled:opacity-60 md:hidden"
+        className="flex h-11 w-full items-center justify-between gap-2 rounded-xl border-0 bg-cream px-3.5 text-left text-[13px] disabled:opacity-60 md:hidden"
       >
         <span className={value ? "font-medium" : "text-muted-foreground"}>{selected}</span>
         <ChevronDown className="h-4 w-4 shrink-0" />
       </button>
-      <DialogContent className="fixed inset-x-0 bottom-0 top-auto z-[100] flex h-[min(72dvh,749px)] min-h-[461px] max-h-[86dvh] w-full translate-x-0 translate-y-0 flex-col gap-0 rounded-t-[1.75rem] border-0 bg-background p-0 shadow-2xl transition-transform duration-300 ease-out data-[state=closed]:translate-y-full data-[state=open]:translate-y-0 data-[state=open]:animate-none data-[state=closed]:animate-none md:hidden [&>button]:hidden">
-        <div className="mx-auto mt-3 h-1.5 w-14 rounded-full bg-border" />
+      <DialogContent
+        style={{ height: `${sheetResize.height}dvh` }}
+        className="mobile-sheet fixed inset-x-0 bottom-0 top-auto z-[100] flex min-h-[280px] max-h-[86dvh] w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 rounded-t-[1.75rem] border-0 bg-background p-0 shadow-2xl md:hidden [&>button]:hidden"
+      >
+        <div
+          {...sheetResize.handleProps}
+          role="slider"
+          aria-label="Resize filter options"
+          aria-orientation="vertical"
+          aria-valuemin={40}
+          aria-valuemax={86}
+          aria-valuenow={sheetResize.height}
+          tabIndex={0}
+          className="mx-auto mt-3 flex h-6 w-full shrink-0 touch-none items-center justify-center"
+        >
+          <span className="h-1.5 w-14 rounded-full bg-border" />
+        </div>
         <div className="flex items-center justify-between px-5 pb-4 pt-7">
           <DialogTitle className="font-[family-name:var(--font-display)] text-xl font-normal text-primary">
             {label}
@@ -272,6 +289,7 @@ export function OptionSelectDropdown({
   label,
   disabled = false,
   inlineOnMobile = false,
+  mobileSheet = false,
 }: {
   options: { value: string; label: string }[];
   value: string | undefined;
@@ -280,10 +298,11 @@ export function OptionSelectDropdown({
   label: string;
   disabled?: boolean;
   inlineOnMobile?: boolean;
+  mobileSheet?: boolean;
 }) {
   return (
     <>
-      <div className={inlineOnMobile ? "block" : "hidden md:block"}>
+      <div className={inlineOnMobile && !mobileSheet ? "block" : "hidden md:block"}>
         <Select
           value={value || "__all__"}
           onValueChange={(next) => onChange(next === "__all__" ? "" : next)}
@@ -317,7 +336,7 @@ export function OptionSelectDropdown({
           </SelectContent>
         </Select>
       </div>
-      {!inlineOnMobile && (
+      {(!inlineOnMobile || mobileSheet) && (
         <div className="md:hidden">
           <MobileBottomSelect
             label={label}
@@ -325,6 +344,7 @@ export function OptionSelectDropdown({
             options={options}
             placeholder={placeholder}
             onChange={onChange}
+            disabled={disabled}
           />
         </div>
       )}
@@ -353,6 +373,7 @@ export function PropertyTypeFilter({
   const [open, setOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [hoveredType, setHoveredType] = useState("");
+  const sheetResize = useBottomSheetResize();
   const lowerType = (type ?? "").toLowerCase();
   const typeIsCategoryWord = lowerType === "residential" || lowerType === "commercial";
   // const keys = Object.keys(CATEGORY_TYPES) as PropertyCategoryKey[];
@@ -523,8 +544,23 @@ export function PropertyTypeFilter({
             </span>
             <ChevronDown className="h-4 w-4" />
           </button>
-          <DialogContent className="fixed inset-x-0 bottom-0 top-auto z-[100] flex h-[min(72dvh,749px)] min-h-[461px] max-h-[86dvh] w-full translate-x-0 translate-y-0 flex-col gap-0 rounded-t-[1.75rem] border-0 bg-background p-0 shadow-2xl transition-transform duration-300 ease-out data-[state=closed]:translate-y-full data-[state=open]:translate-y-0 data-[state=open]:animate-none data-[state=closed]:animate-none md:hidden [&>button]:hidden">
-            <div className="mx-auto mt-3 h-1.5 w-14 rounded-full bg-border" />
+          <DialogContent
+            style={{ height: `${sheetResize.height}dvh` }}
+            className="fixed inset-x-0 bottom-0 top-auto z-[100] flex min-h-[280px] max-h-[86dvh] w-full translate-x-0 translate-y-0 flex-col gap-0 rounded-t-[1.75rem] border-0 bg-background p-0 shadow-2xl transition-transform duration-300 ease-out data-[state=closed]:translate-y-full data-[state=open]:translate-y-0 data-[state=open]:animate-none data-[state=closed]:animate-none md:hidden [&>button]:hidden"
+          >
+            <div
+              {...sheetResize.handleProps}
+              role="slider"
+              aria-label="Resize filter options"
+              aria-orientation="vertical"
+              aria-valuemin={40}
+              aria-valuemax={86}
+              aria-valuenow={sheetResize.height}
+              tabIndex={0}
+              className="mx-auto mt-3 flex h-6 w-full shrink-0 touch-none items-center justify-center"
+            >
+              <span className="h-1.5 w-14 rounded-full bg-border" />
+            </div>
             <div className="flex items-center justify-between px-5 pb-4 pt-7">
               <DialogTitle className="font-[family-name:var(--font-display)] text-xl font-normal text-primary">
                 Property type

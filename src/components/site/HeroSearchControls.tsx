@@ -4,6 +4,7 @@ import { Check, ChevronDown, Home, Search, X, type LucideIcon } from "lucide-rea
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { CATEGORY_LABELS, type PropertyCategoryKey } from "@/lib/property-categories";
+import { useBottomSheetResize } from "@/hooks/use-bottom-sheet-resize";
 
 export type HeroOption = { value: string; label: string; refinements?: string[] };
 
@@ -108,6 +109,7 @@ function MobileOptionSheet({
   searchPlaceholder?: string;
 }) {
   const [query, setQuery] = useState("");
+  const sheetResize = useBottomSheetResize();
   const needle = query.trim().toLowerCase();
   const visible = needle
     ? options.filter(
@@ -150,8 +152,23 @@ function MobileOptionSheet({
         </span>
         <ChevronDown className="h-4 w-4 shrink-0" />
       </button>
-      <DialogContent className="fixed inset-x-0 bottom-0 top-auto z-[100] flex h-[min(72dvh,749px)] min-h-[461px] max-h-[86dvh] w-full translate-x-0 translate-y-0 flex-col gap-0 rounded-t-[1.75rem] border-0 bg-background p-0 shadow-2xl transition-transform duration-300 ease-out data-[state=closed]:translate-y-full data-[state=open]:translate-y-0 data-[state=open]:animate-none data-[state=closed]:animate-none md:hidden [&>button]:hidden">
-        <div className="mx-auto mt-3 h-1.5 w-14 rounded-full bg-border" />
+      <DialogContent
+        style={{ height: `${sheetResize.height}dvh` }}
+        className="mobile-sheet fixed inset-x-0 bottom-0 top-auto z-[100] flex min-h-[280px] max-h-[86dvh] w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 rounded-t-[1.75rem] border-0 bg-background p-0 shadow-2xl md:hidden [&>button]:hidden"
+      >
+        <div
+          {...sheetResize.handleProps}
+          role="slider"
+          aria-label="Resize filter options"
+          aria-orientation="vertical"
+          aria-valuemin={40}
+          aria-valuemax={86}
+          aria-valuenow={sheetResize.height}
+          tabIndex={0}
+          className="mx-auto mt-3 flex h-6 w-full shrink-0 touch-none items-center justify-center"
+        >
+          <span className="h-1.5 w-14 rounded-full bg-border" />
+        </div>
         <div className="flex items-center justify-between px-5 pb-3 pt-7">
           <DialogTitle className="font-[family-name:var(--font-display)] text-xl font-normal text-primary">
             Select {label}
@@ -399,6 +416,7 @@ export function HeroPropertyType({
 }) {
   const [open, setOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const sheetResize = useBottomSheetResize();
   const [hoveredType, setHoveredType] = useState("");
   const keys = Object.keys(typesByCategory) as PropertyCategoryKey[];
   const options = category ? typesByCategory[category] : [];
@@ -558,8 +576,23 @@ export function HeroPropertyType({
           </span>
           <ChevronDown className="h-4 w-4" />
         </button>
-        <DialogContent className="fixed inset-x-0 bottom-0 top-auto z-[100] flex h-[min(72dvh,749px)] min-h-[461px] max-h-[86dvh] w-full translate-x-0 translate-y-0 flex-col gap-0 rounded-t-[1.75rem] border-0 bg-background p-0 shadow-2xl transition-transform duration-300 ease-out data-[state=closed]:translate-y-full data-[state=open]:translate-y-0 data-[state=open]:animate-none data-[state=closed]:animate-none md:hidden [&>button]:hidden">
-          <div className="mx-auto mt-3 h-1.5 w-14 rounded-full bg-border" />
+        <DialogContent
+          style={{ height: `${sheetResize.height}dvh` }}
+          className="mobile-sheet fixed inset-x-0 bottom-0 top-auto z-[100] flex min-h-[280px] max-h-[86dvh] w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 rounded-t-[1.75rem] border-0 bg-background p-0 shadow-2xl md:hidden [&>button]:hidden"
+        >
+          <div
+            {...sheetResize.handleProps}
+            role="slider"
+            aria-label="Resize filter options"
+            aria-orientation="vertical"
+            aria-valuemin={40}
+            aria-valuemax={86}
+            aria-valuenow={sheetResize.height}
+            tabIndex={0}
+            className="mx-auto mt-3 flex h-6 w-full shrink-0 touch-none items-center justify-center"
+          >
+            <span className="h-1.5 w-14 rounded-full bg-border" />
+          </div>
           <div className="flex items-center justify-between px-5 pb-4 pt-7">
             <DialogTitle className="font-[family-name:var(--font-display)] text-xl font-normal text-primary">
               Property type
