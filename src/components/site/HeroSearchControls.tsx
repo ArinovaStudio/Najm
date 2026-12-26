@@ -150,7 +150,7 @@ function MobileOptionSheet({
         </span>
         <ChevronDown className="h-4 w-4 shrink-0" />
       </button>
-      <DialogContent className="fixed inset-x-0 bottom-0 top-auto z-[100] flex h-[min(50dvh,520px)] min-h-[320px] max-h-[60dvh] w-full translate-x-0 translate-y-0 flex-col gap-0 rounded-t-[1.75rem] border-0 bg-background p-0 shadow-2xl transition-transform duration-300 ease-out data-[state=closed]:translate-y-full data-[state=open]:translate-y-0 data-[state=open]:animate-none data-[state=closed]:animate-none md:hidden [&>button]:hidden">
+      <DialogContent className="fixed inset-x-0 bottom-0 top-auto z-[100] flex h-[min(72dvh,749px)] min-h-[461px] max-h-[86dvh] w-full translate-x-0 translate-y-0 flex-col gap-0 rounded-t-[1.75rem] border-0 bg-background p-0 shadow-2xl transition-transform duration-300 ease-out data-[state=closed]:translate-y-full data-[state=open]:translate-y-0 data-[state=open]:animate-none data-[state=closed]:animate-none md:hidden [&>button]:hidden">
         <div className="mx-auto mt-3 h-1.5 w-14 rounded-full bg-border" />
         <div className="flex items-center justify-between px-5 pb-3 pt-7">
           <DialogTitle className="font-[family-name:var(--font-display)] text-xl font-normal text-primary">
@@ -558,7 +558,7 @@ export function HeroPropertyType({
           </span>
           <ChevronDown className="h-4 w-4" />
         </button>
-        <DialogContent className="fixed inset-x-0 bottom-0 top-auto z-[100] flex h-[min(50dvh,520px)] min-h-[320px] max-h-[60dvh] w-full translate-x-0 translate-y-0 flex-col gap-0 rounded-t-[1.75rem] border-0 bg-background p-0 shadow-2xl transition-transform duration-300 ease-out data-[state=closed]:translate-y-full data-[state=open]:translate-y-0 data-[state=open]:animate-none data-[state=closed]:animate-none md:hidden [&>button]:hidden">
+        <DialogContent className="fixed inset-x-0 bottom-0 top-auto z-[100] flex h-[min(72dvh,749px)] min-h-[461px] max-h-[86dvh] w-full translate-x-0 translate-y-0 flex-col gap-0 rounded-t-[1.75rem] border-0 bg-background p-0 shadow-2xl transition-transform duration-300 ease-out data-[state=closed]:translate-y-full data-[state=open]:translate-y-0 data-[state=open]:animate-none data-[state=closed]:animate-none md:hidden [&>button]:hidden">
           <div className="mx-auto mt-3 h-1.5 w-14 rounded-full bg-border" />
           <div className="flex items-center justify-between px-5 pb-4 pt-7">
             <DialogTitle className="font-[family-name:var(--font-display)] text-xl font-normal text-primary">

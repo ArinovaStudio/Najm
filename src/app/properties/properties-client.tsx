@@ -77,6 +77,8 @@ function PropertiesPage({ initial }: { initial?: { query: string; data: ListingP
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState("");
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [filterSheetHeight, setFilterSheetHeight] = useState(72);
+  const filterSheetDrag = useRef<{ startY: number; startHeight: number } | null>(null);
   const [recommended, setRecommended] = useState<Property[]>([]);
   const sentinel = useRef<HTMLDivElement>(null);
   const pageRef = useRef(1);
@@ -398,29 +400,88 @@ function PropertiesPage({ initial }: { initial?: { query: string; data: ListingP
         </div>
 
         <div className="mt-4 grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)] lg:gap-10">
+          <button
+            type="button"
+            aria-label="Close filters"
+            aria-hidden={!mobileOpen}
+            tabIndex={mobileOpen ? 0 : -1}
+            onClick={() => setMobileOpen(false)}
+            className={`fixed inset-0 z-[90] bg-black/55 transition-opacity duration-400 ease-out motion-reduce:transition-none lg:hidden ${mobileOpen ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"}`}
+          />
           <aside
-            className={`${mobileOpen ? "relative z-10 col-span-full" : "hidden"} min-w-0 lg:sticky lg:top-28 lg:col-span-1 lg:block lg:self-start`}
+            style={{ height: mobileOpen ? `${filterSheetHeight}dvh` : undefined }}
+            className={`fixed inset-x-0 bottom-0 z-[100] max-h-[86dvh] overflow-y-auto rounded-t-[1.75rem] bg-cream shadow-2xl transform-gpu transition-transform duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${mobileOpen ? "translate-y-0" : "pointer-events-none translate-y-full"} min-w-0 lg:sticky lg:top-28 lg:inset-auto lg:z-auto lg:max-h-none lg:translate-y-0 lg:transform-none lg:pointer-events-auto lg:overflow-visible lg:rounded-none lg:shadow-none lg:transition-none lg:col-span-1 lg:self-start`}
           >
             <div className="rounded-[1.75rem] bg-cream p-2 text-foreground">
               {/* <div className="flex items-center justify-between px-3 pb-1 pt-3"><p className="font-sans text-lg font-semibold tracking-tight">Filters</p><div className="flex items-center gap-3">{hasFilters && <button onClick={() => router.replace("/properties", { scroll: false })} className="text-xs text-primary hover:underline">Clear all</button>}<button onClick={() => setMobileOpen(false)} className="lg:hidden" aria-label="Close filters"><X className="h-5 w-5" /></button></div></div> */}
-              <div className="flex items-center justify-between px-3 pb-0 pt-2">
-                <p className="font-sans text-lg font-semibold tracking-tight">Filters</p>
-                <div className="flex items-center gap-3">
-                  {hasFilters && (
+              <div className="sticky top-0 z-10 bg-cream">
+                <div
+                  role="slider"
+                  aria-label="Adjust filter panel height"
+                  aria-orientation="vertical"
+                  aria-valuemin={40}
+                  aria-valuemax={86}
+                  aria-valuenow={filterSheetHeight}
+                  tabIndex={0}
+                  onPointerDown={(event) => {
+                    filterSheetDrag.current = {
+                      startY: event.clientY,
+                      startHeight: filterSheetHeight,
+                    };
+                    event.currentTarget.setPointerCapture(event.pointerId);
+                    event.preventDefault();
+                  }}
+                  onPointerMove={(event) => {
+                    if (!filterSheetDrag.current || window.innerHeight === 0) return;
+                    const deltaPercent =
+                      ((filterSheetDrag.current.startY - event.clientY) / window.innerHeight) * 100;
+                    setFilterSheetHeight(
+                      Math.max(
+                        40,
+                        Math.min(
+                          86,
+                          Math.round(filterSheetDrag.current.startHeight + deltaPercent),
+                        ),
+                      ),
+                    );
+                  }}
+                  onPointerUp={(event) => {
+                    filterSheetDrag.current = null;
+                    if (event.currentTarget.hasPointerCapture(event.pointerId))
+                      event.currentTarget.releasePointerCapture(event.pointerId);
+                  }}
+                  onPointerCancel={() => {
+                    filterSheetDrag.current = null;
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "ArrowUp")
+                      setFilterSheetHeight((height) => Math.min(86, height + 4));
+                    if (event.key === "ArrowDown")
+                      setFilterSheetHeight((height) => Math.max(40, height - 4));
+                  }}
+                  className="flex h-7 cursor-ns-resize touch-none items-center justify-center lg:hidden"
+                >
+                  <span className="h-1.5 w-14 rounded-full bg-border" />
+                </div>
+                <div className="flex items-center justify-between px-3 pb-2 pt-1">
+                  <p className="font-sans text-lg font-semibold tracking-tight">Filters</p>
+                  <div className="flex items-center gap-3">
+                    {hasFilters && (
+                      <button
+                        onClick={() => window.history.replaceState(null, "", "/properties")}
+                        className="text-xs text-primary hover:underline"
+                      >
+                        Clear all
+                      </button>
+                    )}
                     <button
-                      onClick={() => window.history.replaceState(null, "", "/properties")}
-                      className="text-xs text-primary hover:underline"
+                      onClick={() => setMobileOpen(false)}
+                      className="lg:hidden"
+                      aria-label="Close filters"
                     >
-                      Clear all
+                      <X className="h-5 w-5" />
                     </button>
-                  )}
-                  <button
-                    onClick={() => setMobileOpen(false)}
-                    className="lg:hidden"
-                    aria-label="Close filters"
-                  >
-                    <X className="h-5 w-5" />
-                  </button>
+                  </div>
                 </div>
               </div>
               <Panel title="Location">
@@ -432,6 +493,7 @@ function PropertiesPage({ initial }: { initial?: { query: string; data: ListingP
                       options={countries}
                       value={selectedCountry}
                       placeholder="All countries"
+                      inlineOnMobile
                       onChange={(value) =>
                         update({
                           country: value || undefined,
@@ -450,6 +512,7 @@ function PropertiesPage({ initial }: { initial?: { query: string; data: ListingP
                       placeholder={selectedCountry ? "All cities" : "Choose a country first"}
                       onChange={(value) => set("city", value || undefined)}
                       disabled={!selectedCountry}
+                      inlineOnMobile
                     />
                   </label>
                 </div>
@@ -464,6 +527,7 @@ function PropertiesPage({ initial }: { initial?: { query: string; data: ListingP
                   refinement={search.refinement}
                   typesByCategory={typesByCategory}
                   refinementsByType={refinementsByType}
+                  inlineOnMobile
                   onChange={(category, type, refinement) => update({ category, type, refinement })}
                 />
               </Panel>
@@ -474,6 +538,7 @@ function PropertiesPage({ initial }: { initial?: { query: string; data: ListingP
                     options={countryBudgetOptions}
                     value={search.budget ?? ""}
                     placeholder="All budgets"
+                    inlineOnMobile
                     onChange={(value) => set("budget", value || undefined)}
                   />
                 </div>
@@ -495,6 +560,7 @@ function PropertiesPage({ initial }: { initial?: { query: string; data: ListingP
                     options={bedroomOptions}
                     value={search.beds}
                     placeholder="Any number of bedrooms"
+                    inlineOnMobile
                     onChange={(value) => set("beds", value)}
                   />
                 </div>
@@ -506,6 +572,7 @@ function PropertiesPage({ initial }: { initial?: { query: string; data: ListingP
                     options={bathroomOptions}
                     value={search.baths}
                     placeholder="Any number of bathrooms"
+                    inlineOnMobile
                     onChange={(value) => set("baths", value)}
                   />
                 </div>

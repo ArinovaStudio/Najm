@@ -4,7 +4,16 @@ import { DetailLink } from "@/components/site/DetailLink";
 import { LoadingLink } from "@/components/site/LoadingLink";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
-import { ArrowDownRight, ArrowUpRight, BedDouble, MapPin, Plus, Minus, Search, Wallet } from "lucide-react";
+import {
+  ArrowDownRight,
+  ArrowUpRight,
+  BedDouble,
+  MapPin,
+  Plus,
+  Minus,
+  Search,
+  Wallet,
+} from "lucide-react";
 const hero = "/images/heroanother.jpeg";
 const heroCut = "/images/hero2-cut.png";
 import { GigaProjects, WhyNajm } from "@/components/site/HomeSections";
@@ -99,6 +108,15 @@ function Hero({
 
   const { country, city, type, refinement, category, budget, beds } = filters;
   const updateFilters = (change: Partial<HomeFilters>) => onFilterChange({ ...filters, ...change });
+  const citiesByCountry = homeSearchOptions.quickFilters?.citiesByCountry ?? {};
+  const allCityEntries = Object.entries(citiesByCountry).flatMap(([cityCountry, cities]) =>
+    cleanOptions(cities).map((option) => ({ ...option, country: cityCountry })),
+  );
+  const allCities = cleanOptions(allCityEntries);
+  const cityCountry = (selectedCity: string) =>
+    allCityEntries.find((option) => option.value.toLowerCase() === selectedCity.toLowerCase())
+      ?.country ?? "";
+  const visibleCities = country ? cleanOptions(citiesByCountry[country]) : allCities;
 
   // Load filter options (unchanged)
   useEffect(() => {
@@ -164,18 +182,29 @@ function Hero({
               anyLabel="Any country"
               values={country ? [country] : []}
               onChange={(next) => {
-                updateFilters({ country: next[0] ?? "", city: "" });
+                const nextCountry = next[0] ?? "";
+                const cityIsInCountry = Boolean(
+                  city &&
+                  cleanOptions(citiesByCountry[nextCountry]).some(
+                    (option) => option.value.toLowerCase() === city.toLowerCase(),
+                  ),
+                );
+                updateFilters({ country: nextCountry, city: cityIsInCountry ? city : "" });
               }}
             />
             <HeroDropdown
               icon={MapPin}
               label="City"
-              options={cleanOptions(
-                country ? homeSearchOptions.quickFilters?.citiesByCountry[country] : [],
-              )}
-              anyLabel={country ? "Any city" : "Select country first"}
+              options={visibleCities}
+              anyLabel="Any city"
               values={city ? [city] : []}
-              onChange={(next) => updateFilters({ city: next[0] ?? "" })}
+              onChange={(next) => {
+                const nextCity = next[0] ?? "";
+                updateFilters({
+                  city: nextCity,
+                  ...(nextCity && !country ? { country: cityCountry(nextCity) } : {}),
+                });
+              }}
             />
             <div className="col-span-2 min-w-0 lg:col-span-1">
               <HeroPropertyType
@@ -187,7 +216,11 @@ function Hero({
                   commercial: cleanOptions(homeSearchOptions[CATEGORY_GROUPS.commercial]),
                 }}
                 onChange={(nextCategory, nextType, nextRefinement) => {
-                  updateFilters({ category: nextCategory, type: nextType, refinement: nextRefinement });
+                  updateFilters({
+                    category: nextCategory,
+                    type: nextType,
+                    refinement: nextRefinement,
+                  });
                 }}
               />
             </div>

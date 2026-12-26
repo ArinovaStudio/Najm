@@ -45,7 +45,7 @@ function MobileBottomSelect({
         <span className={value ? "font-medium" : "text-muted-foreground"}>{selected}</span>
         <ChevronDown className="h-4 w-4 shrink-0" />
       </button>
-      <DialogContent className="fixed inset-x-0 bottom-0 top-auto z-[100] flex h-[min(50dvh,520px)] min-h-[320px] max-h-[60dvh] w-full translate-x-0 translate-y-0 flex-col gap-0 rounded-t-[1.75rem] border-0 bg-background p-0 shadow-2xl transition-transform duration-300 ease-out data-[state=closed]:translate-y-full data-[state=open]:translate-y-0 data-[state=open]:animate-none data-[state=closed]:animate-none md:hidden [&>button]:hidden">
+      <DialogContent className="fixed inset-x-0 bottom-0 top-auto z-[100] flex h-[min(72dvh,749px)] min-h-[461px] max-h-[86dvh] w-full translate-x-0 translate-y-0 flex-col gap-0 rounded-t-[1.75rem] border-0 bg-background p-0 shadow-2xl transition-transform duration-300 ease-out data-[state=closed]:translate-y-full data-[state=open]:translate-y-0 data-[state=open]:animate-none data-[state=closed]:animate-none md:hidden [&>button]:hidden">
         <div className="mx-auto mt-3 h-1.5 w-14 rounded-full bg-border" />
         <div className="flex items-center justify-between px-5 pb-4 pt-7">
           <DialogTitle className="font-[family-name:var(--font-display)] text-xl font-normal text-primary">
@@ -271,6 +271,7 @@ export function OptionSelectDropdown({
   placeholder,
   label,
   disabled = false,
+  inlineOnMobile = false,
 }: {
   options: { value: string; label: string }[];
   value: string | undefined;
@@ -278,10 +279,11 @@ export function OptionSelectDropdown({
   placeholder: string;
   label: string;
   disabled?: boolean;
+  inlineOnMobile?: boolean;
 }) {
   return (
     <>
-      <div className="hidden md:block">
+      <div className={inlineOnMobile ? "block" : "hidden md:block"}>
         <Select
           value={value || "__all__"}
           onValueChange={(next) => onChange(next === "__all__" ? "" : next)}
@@ -295,7 +297,7 @@ export function OptionSelectDropdown({
           </SelectTrigger>
           <SelectContent
             align="start"
-            className="z-[80] rounded-xl border-border bg-background shadow-soft"
+            className={`${inlineOnMobile ? "z-[120]" : "z-[80]"} rounded-xl border-border bg-background shadow-soft`}
           >
             <SelectItem
               value="__all__"
@@ -315,15 +317,17 @@ export function OptionSelectDropdown({
           </SelectContent>
         </Select>
       </div>
-      <div className="md:hidden">
-        <MobileBottomSelect
-          label={label}
-          value={value ?? ""}
-          options={options}
-          placeholder={placeholder}
-          onChange={onChange}
-        />
-      </div>
+      {!inlineOnMobile && (
+        <div className="md:hidden">
+          <MobileBottomSelect
+            label={label}
+            value={value ?? ""}
+            options={options}
+            placeholder={placeholder}
+            onChange={onChange}
+          />
+        </div>
+      )}
     </>
   );
 }
@@ -336,12 +340,14 @@ export function PropertyTypeFilter({
   onChange,
   typesByCategory,
   refinementsByType = {},
+  inlineOnMobile = false,
 }: {
   category: string | undefined;
   type: string | undefined;
   refinement?: string | undefined;
   typesByCategory?: Record<PropertyCategoryKey, readonly string[]> | undefined;
   refinementsByType?: Record<string, readonly string[]>;
+  inlineOnMobile?: boolean;
   onChange: (category: string | undefined, type: string | undefined, refinement?: string) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -389,7 +395,7 @@ export function PropertyTypeFilter({
           );
         })}
       </div>
-      <div className="hidden md:block">
+      <div className={inlineOnMobile ? "block" : "hidden md:block"}>
         <Popover
           open={open}
           onOpenChange={(next) => {
@@ -420,7 +426,7 @@ export function PropertyTypeFilter({
           <PopoverContent
             align="start"
             sideOffset={6}
-            className="z-[80] w-[min(480px,calc(100vw-2rem))] rounded-xl border-border bg-background p-1.5 shadow-soft"
+            className={`${inlineOnMobile ? "z-[120]" : "z-[80]"} w-[min(480px,calc(100vw-2rem))] rounded-xl border-border bg-background p-1.5 shadow-soft`}
           >
             <div className="flex min-h-44" onMouseLeave={() => setHoveredType("")}>
               <div className="min-w-0 flex-1">
@@ -500,108 +506,110 @@ export function PropertyTypeFilter({
           </PopoverContent>
         </Popover>
       </div>
-      <Dialog open={mobileOpen} onOpenChange={setMobileOpen}>
-        <button
-          type="button"
-          disabled={!active}
-          onClick={() => setMobileOpen(true)}
-          className="flex min-h-12 w-full items-center justify-between rounded-xl border border-border/70 bg-cream px-3.5 text-left text-sm disabled:opacity-60 md:hidden"
-        >
-          <span>
-            {value
-              ? `${value}${refinement ? ` · ${refinement}` : ""}`
-              : active
-                ? `All ${CATEGORY_LABELS[active].toLowerCase()} types`
-                : "Select a category first"}
-          </span>
-          <ChevronDown className="h-4 w-4" />
-        </button>
-        <DialogContent className="fixed inset-x-0 bottom-0 top-auto z-[100] flex h-[min(50dvh,520px)] min-h-[320px] max-h-[60dvh] w-full translate-x-0 translate-y-0 flex-col gap-0 rounded-t-[1.75rem] border-0 bg-background p-0 shadow-2xl transition-transform duration-300 ease-out data-[state=closed]:translate-y-full data-[state=open]:translate-y-0 data-[state=open]:animate-none data-[state=closed]:animate-none md:hidden [&>button]:hidden">
-          <div className="mx-auto mt-3 h-1.5 w-14 rounded-full bg-border" />
-          <div className="flex items-center justify-between px-5 pb-4 pt-7">
-            <DialogTitle className="font-[family-name:var(--font-display)] text-xl font-normal text-primary">
-              Property type
-            </DialogTitle>
-            <button
-              type="button"
-              onClick={() => setMobileOpen(false)}
-              aria-label="Close"
-              className="p-2 text-muted-foreground"
-            >
-              <X className="h-7 w-7" />
-            </button>
-          </div>
-          <div className="flex gap-2 px-4 pb-3">
-            {keys.map((key) => (
+      {!inlineOnMobile && (
+        <Dialog open={mobileOpen} onOpenChange={setMobileOpen}>
+          <button
+            type="button"
+            disabled={!active}
+            onClick={() => setMobileOpen(true)}
+            className="flex min-h-12 w-full items-center justify-between rounded-xl border border-border/70 bg-cream px-3.5 text-left text-sm disabled:opacity-60 md:hidden"
+          >
+            <span>
+              {value
+                ? `${value}${refinement ? ` · ${refinement}` : ""}`
+                : active
+                  ? `All ${CATEGORY_LABELS[active].toLowerCase()} types`
+                  : "Select a category first"}
+            </span>
+            <ChevronDown className="h-4 w-4" />
+          </button>
+          <DialogContent className="fixed inset-x-0 bottom-0 top-auto z-[100] flex h-[min(72dvh,749px)] min-h-[461px] max-h-[86dvh] w-full translate-x-0 translate-y-0 flex-col gap-0 rounded-t-[1.75rem] border-0 bg-background p-0 shadow-2xl transition-transform duration-300 ease-out data-[state=closed]:translate-y-full data-[state=open]:translate-y-0 data-[state=open]:animate-none data-[state=closed]:animate-none md:hidden [&>button]:hidden">
+            <div className="mx-auto mt-3 h-1.5 w-14 rounded-full bg-border" />
+            <div className="flex items-center justify-between px-5 pb-4 pt-7">
+              <DialogTitle className="font-[family-name:var(--font-display)] text-xl font-normal text-primary">
+                Property type
+              </DialogTitle>
               <button
-                key={key}
                 type="button"
-                aria-pressed={active === key}
-                onClick={() => {
-                  onChange(active === key ? undefined : key, undefined, "");
-                  setHoveredType("");
-                }}
-                className={`flex-1 rounded-xl border-2 px-3 py-3 font-semibold ${active === key ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}
+                onClick={() => setMobileOpen(false)}
+                aria-label="Close"
+                className="p-2 text-muted-foreground"
               >
-                {CATEGORY_LABELS[key]}
+                <X className="h-7 w-7" />
               </button>
-            ))}
-          </div>
-          <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-4 pb-8">
-            {!active ? (
-              <p className="p-4 text-muted-foreground">Choose a category first.</p>
-            ) : (
-              <>
+            </div>
+            <div className="flex gap-2 px-4 pb-3">
+              {keys.map((key) => (
                 <button
+                  key={key}
                   type="button"
+                  aria-pressed={active === key}
                   onClick={() => {
-                    onChange(active, undefined, "");
-                    setMobileOpen(false);
+                    onChange(active === key ? undefined : key, undefined, "");
+                    setHoveredType("");
                   }}
-                  className="min-h-16 w-full rounded-xl border-2 border-border px-4 text-left"
+                  className={`flex-1 rounded-xl border-2 px-3 py-3 font-semibold ${active === key ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}
                 >
-                  All {CATEGORY_LABELS[active].toLowerCase()} types
+                  {CATEGORY_LABELS[key]}
                 </button>
-                {options.map((item) => (
-                  <div key={item} className="rounded-xl border-2 border-border p-3">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const refinements = refinementsByType[item] ?? [];
-                        if (refinements.length) setHoveredType(hoveredType === item ? "" : item);
-                        else {
-                          onChange(active, item, "");
-                          setMobileOpen(false);
-                        }
-                      }}
-                      className="flex min-h-12 w-full items-center justify-between px-2 text-left font-semibold"
-                    >
-                      {item}
-                      <ChevronDown
-                        className={`h-4 w-4 ${hoveredType === item ? "rotate-180" : ""}`}
-                      />
-                    </button>
-                    {hoveredType === item &&
-                      (refinementsByType[item] ?? []).map((ref) => (
-                        <button
-                          key={ref}
-                          type="button"
-                          onClick={() => {
-                            onChange(active, item, ref);
+              ))}
+            </div>
+            <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-4 pb-8">
+              {!active ? (
+                <p className="p-4 text-muted-foreground">Choose a category first.</p>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onChange(active, undefined, "");
+                      setMobileOpen(false);
+                    }}
+                    className="min-h-16 w-full rounded-xl border-2 border-border px-4 text-left"
+                  >
+                    All {CATEGORY_LABELS[active].toLowerCase()} types
+                  </button>
+                  {options.map((item) => (
+                    <div key={item} className="rounded-xl border-2 border-border p-3">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const refinements = refinementsByType[item] ?? [];
+                          if (refinements.length) setHoveredType(hoveredType === item ? "" : item);
+                          else {
+                            onChange(active, item, "");
                             setMobileOpen(false);
-                          }}
-                          className="mt-2 block w-full rounded-lg bg-cream px-3 py-3 text-left"
-                        >
-                          {ref}
-                        </button>
-                      ))}
-                  </div>
-                ))}
-              </>
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
+                          }
+                        }}
+                        className="flex min-h-12 w-full items-center justify-between px-2 text-left font-semibold"
+                      >
+                        {item}
+                        <ChevronDown
+                          className={`h-4 w-4 ${hoveredType === item ? "rotate-180" : ""}`}
+                        />
+                      </button>
+                      {hoveredType === item &&
+                        (refinementsByType[item] ?? []).map((ref) => (
+                          <button
+                            key={ref}
+                            type="button"
+                            onClick={() => {
+                              onChange(active, item, ref);
+                              setMobileOpen(false);
+                            }}
+                            className="mt-2 block w-full rounded-lg bg-cream px-3 py-3 text-left"
+                          >
+                            {ref}
+                          </button>
+                        ))}
+                    </div>
+                  ))}
+                </>
+              )}
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 }
