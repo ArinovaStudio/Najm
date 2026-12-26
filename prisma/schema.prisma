@@ -519,16 +519,15 @@ model WhyNajmSettings {
   heading        String   @default("Najm?")
   intro          String   @default("") @db.Text
   stats          Json     @default("[]")
-  pillarsTitle   String   @default("")
-  pillarsAccent  String   @default("")
+  updatedAt      DateTime @updatedAt
+}
+
+model PromisesSettings {
+  id             String   @id @default("main")
+  headingAccent  String   @default("Six")
+  heading        String   @default("promises behind every deal")
+  intro          String   @default("") @db.Text
   pillars        Json     @default("[]")
-  loungeImage    String   @default("")
-  loungeImageAlt String   @default("")
-  loungeLabel    String   @default("")
-  loungeText     String   @default("") @db.Text
-  features       Json     @default("[]")
-  teamTitle      String   @default("")
-  teamAccent     String   @default("")
   updatedAt      DateTime @updatedAt
 }
 

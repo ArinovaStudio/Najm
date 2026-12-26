@@ -290,8 +290,10 @@ function PropertiesPage({ initial }: { initial?: { query: string; data: ListingP
       ? [{ value: selectedQuickType, label: selectedQuickType }, ...quickTypes]
       : quickTypes;
   const refinementsByType = Object.fromEntries(
-    [...(homeOptions?.[CATEGORY_GROUPS.residential] ?? []), ...(homeOptions?.[CATEGORY_GROUPS.commercial] ?? [])]
-      .map((option) => [option.value.toLowerCase(), option.refinements ?? []]),
+    [
+      ...(homeOptions?.[CATEGORY_GROUPS.residential] ?? []),
+      ...(homeOptions?.[CATEGORY_GROUPS.commercial] ?? []),
+    ].map((option) => [option.value.toLowerCase(), option.refinements ?? []]),
   );
   const countryCurrency = selectedCountry
     ? (quickFilters?.budgetCurrencyByCountry[selectedCountry] ?? "")
@@ -321,70 +323,46 @@ function PropertiesPage({ initial }: { initial?: { query: string; data: ListingP
 
         <div className="mt-5 rounded-2xl bg-cream p-2.5 sm:mt-6 sm:rounded-[1.5rem] sm:p-3 md:p-4">
           <div className="grid grid-cols-2 gap-2 md:grid-cols-4 md:items-center">
-            <select
-              aria-label="Country"
+            <OptionSelectDropdown
+              label="Country"
+              options={countries}
               value={selectedCountry}
+              placeholder="All Countries"
               onChange={(event) =>
                 update({
-                  country: event.target.value || undefined,
+                  country: event || undefined,
                   city: undefined,
                   budget: undefined,
                 })
               }
-              className="field min-w-0 truncate bg-background px-3.5 py-2.5 text-[13px] sm:px-5 sm:py-3 sm:text-sm"
-            >
-              <option value="">All Countries</option>
-              {countries.map((country) => (
-                <option key={country.value} value={country.value}>
-                  {country.label}
-                </option>
-              ))}
-            </select>
-            <select
-              aria-label="City"
+            />
+            <OptionSelectDropdown
+              label="City"
+              options={countryCities}
               value={search.city ?? ""}
+              placeholder="All Cities"
               disabled={!selectedCountry}
-              onChange={(event) => set("city", event.target.value || undefined)}
-              className="field min-w-0 truncate bg-background px-3.5 py-2.5 text-[13px] disabled:opacity-60 sm:px-5 sm:py-3 sm:text-sm"
-            >
-              <option value="">All Cities</option>
-              {countryCities.map((city) => (
-                <option key={city.value} value={city.value}>
-                  {city.label}
-                </option>
-              ))}
-            </select>
-            <select
-              aria-label="Property Type"
+              onChange={(value) => set("city", value || undefined)}
+            />
+            <OptionSelectDropdown
+              label="Property Type"
+              options={quickTypeOptions}
               value={selectedQuickType}
-              onChange={(event) =>
+              placeholder="All Property Types"
+              onChange={(value) =>
                 update({
-                  type: event.target.value || undefined,
+                  type: value || undefined,
                   category: undefined,
                 })
               }
-              className="field min-w-0 truncate bg-background px-3.5 py-2.5 text-[13px] sm:px-5 sm:py-3 sm:text-sm"
-            >
-              <option value="">All Property Types</option>
-              {quickTypeOptions.map((type) => (
-                <option key={type.value} value={type.value}>
-                  {type.label}
-                </option>
-              ))}
-            </select>
-            <select
-              aria-label="Budget"
+            />
+            <OptionSelectDropdown
+              label="Budget"
+              options={countryBudgetOptions}
               value={search.budget ?? ""}
-              onChange={(event) => set("budget", event.target.value || undefined)}
-              className="field min-w-0 truncate bg-background px-3.5 py-2.5 text-[13px] sm:px-5 sm:py-3 sm:text-sm"
-            >
-              <option value="">All Budgets{countryCurrency ? ` (${countryCurrency})` : ""}</option>
-              {countryBudgetOptions.map((budget) => (
-                <option key={budget.value} value={budget.value}>
-                  {budget.label}
-                </option>
-              ))}
-            </select>
+              placeholder={`All Budgets${countryCurrency ? ` (${countryCurrency})` : ""}`}
+              onChange={(value) => set("budget", value || undefined)}
+            />
           </div>
         </div>
         <div className="mt-3 flex items-center justify-between gap-2.5 lg:hidden">
@@ -449,44 +427,30 @@ function PropertiesPage({ initial }: { initial?: { query: string; data: ListingP
                 <div className="space-y-2 px-1 pb-1">
                   <label className="block text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
                     Country
-                    <select
-                      aria-label="Filter by country"
+                    <OptionSelectDropdown
+                      label="Country"
+                      options={countries}
                       value={selectedCountry}
-                      onChange={(event) =>
+                      placeholder="All countries"
+                      onChange={(value) =>
                         update({
-                          country: event.target.value || undefined,
+                          country: value || undefined,
                           city: undefined,
                           budget: undefined,
                         })
                       }
-                      className="field mt-1 w-full bg-cream text-sm font-normal normal-case tracking-normal"
-                    >
-                      <option value="">All countries</option>
-                      {countries.map((country) => (
-                        <option key={country.value} value={country.value}>
-                          {country.label}
-                        </option>
-                      ))}
-                    </select>
+                    />
                   </label>
                   <label className="block text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
                     City
-                    <select
-                      aria-label="Filter by city"
+                    <OptionSelectDropdown
+                      label="City"
+                      options={countryCities}
                       value={search.city ?? ""}
+                      placeholder={selectedCountry ? "All cities" : "Choose a country first"}
+                      onChange={(value) => set("city", value || undefined)}
                       disabled={!selectedCountry}
-                      onChange={(event) => set("city", event.target.value || undefined)}
-                      className="field mt-1 w-full bg-cream text-sm font-normal normal-case tracking-normal disabled:opacity-60"
-                    >
-                      <option value="">
-                        {selectedCountry ? "All cities" : "Choose a country first"}
-                      </option>
-                      {countryCities.map((city) => (
-                        <option key={city.value} value={city.value}>
-                          {city.label}
-                        </option>
-                      ))}
-                    </select>
+                    />
                   </label>
                 </div>
               </Panel>
@@ -505,19 +469,13 @@ function PropertiesPage({ initial }: { initial?: { query: string; data: ListingP
               </Panel>
               <Panel title="Budget">
                 <div className="px-1 pb-1">
-                  <select
-                    aria-label="Budget"
+                  <OptionSelectDropdown
+                    label="Budget"
+                    options={countryBudgetOptions}
                     value={search.budget ?? ""}
-                    onChange={(event) => set("budget", event.target.value || undefined)}
-                    className="field w-full bg-cream"
-                  >
-                    <option value="">All budgets</option>
-                    {countryBudgetOptions.map((budget) => (
-                      <option key={budget.value} value={budget.value}>
-                        {budget.label}
-                      </option>
-                    ))}
-                  </select>
+                    placeholder="All budgets"
+                    onChange={(value) => set("budget", value || undefined)}
+                  />
                 </div>
               </Panel>
               <Panel title="Area (m²)">

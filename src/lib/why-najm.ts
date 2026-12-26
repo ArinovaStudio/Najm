@@ -10,38 +10,77 @@ export function isWhyNajmIcon(value: unknown): value is WhyNajmIconKey {
 
 export const WHY_NAJM_LIMITS = { stats: 8, pillars: 12 } as const;
 
-export type WhyNajmStat = { icon: WhyNajmIconKey; value: string; label: string };
+export type WhyNajmStat = { value: string; label: string };
 export type WhyNajmPillar = { icon: WhyNajmIconKey; title: string; description: string };
+
+export type PromisesSettingsData = {
+  headingAccent: string;
+  heading: string;
+  intro: string;
+  pillars: WhyNajmPillar[];
+};
 
 export type WhyNajmSettingsData = {
   headingAccent: string;
   heading: string;
   intro: string;
   stats: WhyNajmStat[];
-  pillarsTitle: string;
-  pillarsAccent: string;
-  pillars: WhyNajmPillar[];
 };
 
 export const DEFAULT_WHY_NAJM: WhyNajmSettingsData = {
   headingAccent: "Why",
   heading: "Najm?",
-  intro: "We are a Riyadh-born advisory built for one thing: helping families and investors own the right Saudi address with total confidence — from first viewing to long after handover.",
+  intro:
+    "We are a Riyadh-born advisory built for one thing: helping families and investors own the right Saudi address with total confidence — from first viewing to long after handover.",
   stats: [
-    { icon: "Award", value: "18+", label: "Years of local expertise" },
-    { icon: "Building2", value: "SAR 6B", label: "In property transacted" },
-    { icon: "Users", value: "2,400+", label: "Families and investors housed" },
-    { icon: "Star", value: "4.9/5", label: "Average client rating" },
+    { value: "18+", label: "Years of local expertise" },
+    { value: "SAR 6B", label: "In property transacted" },
+    { value: "2,400+", label: "Families and investors housed" },
+    { value: "4.9/5", label: "Average client rating" },
   ],
-  pillarsTitle: "Six promises behind every deal",
-  pillarsAccent: "promises",
+};
+
+export const DEFAULT_PROMISES: PromisesSettingsData = {
+  headingAccent: "Six",
+  heading: "promises behind every deal",
+  intro: "Six promises behind every deal",
   pillars: [
-    { icon: "BadgeCheck", title: "100% verified listings", description: "Every title deed, building permit and developer licence is checked against Ejar and REGA records before a home reaches you." },
-    { icon: "Landmark", title: "Off-market access", description: "Around a third of our sales never appear online — private releases from developers and families who trust our discretion." },
-    { icon: "LineChart", title: "Investment intelligence", description: "Yield forecasts, rental comparables and Vision 2030 pipeline data for every property, so decisions rest on numbers." },
-    { icon: "Handshake", title: "Financing made simple", description: "Sharia-compliant mortgages arranged with leading Saudi banks, including options for eligible non-residents." },
-    { icon: "ShieldCheck", title: "Legal & handover", description: "REGA-compliant contracts, escrow-protected payments, snagging inspections and utility setup — all handled." },
-    { icon: "Building2", title: "After-sale care", description: "Property management, leasing and resale support, so your home keeps performing long after the keys change hands." },
+    {
+      icon: "BadgeCheck",
+      title: "100% verified listings",
+      description:
+        "Every title deed, building permit and developer licence is checked against Ejar and REGA records before a home reaches you.",
+    },
+    {
+      icon: "Landmark",
+      title: "Off-market access",
+      description:
+        "Around a third of our sales never appear online — private releases from developers and families who trust our discretion.",
+    },
+    {
+      icon: "LineChart",
+      title: "Investment intelligence",
+      description:
+        "Yield forecasts, rental comparables and Vision 2030 pipeline data for every property, so decisions rest on numbers.",
+    },
+    {
+      icon: "Handshake",
+      title: "Financing made simple",
+      description:
+        "Sharia-compliant mortgages arranged with leading Saudi banks, including options for eligible non-residents.",
+    },
+    {
+      icon: "ShieldCheck",
+      title: "Legal & handover",
+      description:
+        "REGA-compliant contracts, escrow-protected payments, snagging inspections and utility setup — all handled.",
+    },
+    {
+      icon: "Building2",
+      title: "After-sale care",
+      description:
+        "Property management, leasing and resale support, so your home keeps performing long after the keys change hands.",
+    },
   ],
 };
 
@@ -59,23 +98,46 @@ const str = (v: unknown, fallback: string) => (typeof v === "string" ? v : fallb
 const isItem = (v: unknown): v is Item => !!v && typeof v === "object" && !Array.isArray(v);
 
 /** Turns a DB row (or null) into safe, fully-populated settings. A missing row gives the defaults. */
-export function toWhyNajmSettings(row: Partial<Record<keyof WhyNajmSettingsData, unknown>> | null): WhyNajmSettingsData {
+export function toWhyNajmSettings(
+  row: Partial<Record<keyof WhyNajmSettingsData, unknown>> | null,
+): WhyNajmSettingsData {
   const d = DEFAULT_WHY_NAJM;
   if (!row) return d;
-  const list = <T,>(v: unknown, fallback: T[], map: (x: Item) => T | null): T[] =>
-    Array.isArray(v) ? v.filter(isItem).map(map).filter((x): x is T => x !== null) : fallback;
+  const list = <T>(v: unknown, fallback: T[], map: (x: Item) => T | null): T[] =>
+    Array.isArray(v)
+      ? v
+          .filter(isItem)
+          .map(map)
+          .filter((x): x is T => x !== null)
+      : fallback;
   return {
     headingAccent: str(row.headingAccent, d.headingAccent),
     heading: str(row.heading, d.heading),
     intro: str(row.intro, d.intro),
     stats: list(row.stats, d.stats, (x) =>
-      typeof x.value === "string" && typeof x.label === "string" ? {
-        icon: isWhyNajmIcon(x.icon) ? x.icon : "BadgeCheck",
-        value: x.value,
-        label: x.label,
-      } : null),
-    pillarsTitle: str(row.pillarsTitle, d.pillarsTitle),
-    pillarsAccent: str(row.pillarsAccent, d.pillarsAccent),
+      typeof x.value === "string" && typeof x.label === "string"
+        ? { value: x.value, label: x.label }
+        : null,
+    ),
+  };
+}
+
+export function toPromisesSettings(
+  row: Partial<Record<keyof PromisesSettingsData, unknown>> | null,
+): PromisesSettingsData {
+  const d = DEFAULT_PROMISES;
+  if (!row) return d;
+  const list = <T>(v: unknown, fallback: T[], map: (x: Item) => T | null): T[] =>
+    Array.isArray(v)
+      ? v
+          .filter(isItem)
+          .map(map)
+          .filter((x): x is T => x !== null)
+      : fallback;
+  return {
+    headingAccent: str(row.headingAccent, d.headingAccent),
+    heading: str(row.heading, d.heading),
+    intro: str(row.intro, d.intro),
     pillars: list(row.pillars, d.pillars, (x) =>
       typeof x.title === "string"
         ? {
@@ -83,6 +145,7 @@ export function toWhyNajmSettings(row: Partial<Record<keyof WhyNajmSettingsData,
             title: x.title,
             description: str(x.description, ""),
           }
-        : null),
+        : null,
+    ),
   };
 }

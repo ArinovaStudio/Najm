@@ -4,7 +4,12 @@ import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { formatBudget, formatDeadline, type FutureProject } from "@/lib/future-projects";
 import { TeamMembers } from "@/components/site/TeamMembers";
-import { DEFAULT_WHY_NAJM, splitAccent, type WhyNajmSettingsData } from "@/lib/why-najm";
+import {
+  DEFAULT_WHY_NAJM,
+  DEFAULT_PROMISES,
+  type WhyNajmSettingsData,
+  type PromisesSettingsData,
+} from "@/lib/why-najm";
 import { WhyNajmIcon } from "@/components/site/WhyNajmIcon";
 import {
   CATEGORY_GROUPS,
@@ -268,9 +273,10 @@ function PropertyTypeCards() {
   );
 }
 
-/** Why Najm: green intro + stats, cream service pillars, white features + team. Intro, stats and promises are managed in Admin → Why Najm / Promises. */
+/** Why Najm: restored split intro and highlights, followed by the separately managed Six Promises section. */
 export function WhyNajm() {
   const [s, setS] = useState<WhyNajmSettingsData | null>(null);
+  const [promises, setPromises] = useState<PromisesSettingsData>(DEFAULT_PROMISES);
 
   useEffect(() => {
     let cancelled = false;
@@ -291,68 +297,124 @@ export function WhyNajm() {
     };
   }, []);
 
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/promises", { cache: "no-store" })
+      .then((response) => response.json() as Promise<PromisesSettingsData>)
+      .then((data) => {
+        if (!cancelled) setPromises(data);
+      })
+      .catch((error) => console.error("Six Promises could not be loaded", error));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   // Hold the space until the admin's content arrives, so default text never flashes first.
   if (!s) return <section id="why-najm" aria-hidden className="min-h-[70vh]" />;
 
   return (
     <section id="why-najm" className="scroll-mt-24">
-      <div className="overflow-hidden bg-[#073e31] pt-10 text-[#fff9ed] md:pt-14">
-        <div className="mx-auto w-full px-5 md:px-[4vw]">
-          <div className="flex flex-col items-center text-center">
-            <div aria-hidden="true" className="mb-3 flex items-center gap-3 text-[#e5c895]">
-              <span className="h-px w-12 bg-current md:w-20" />
-              <svg viewBox="0 0 24 24" className="h-6 w-6 fill-current"><path d="M12 0c1.6 6.9 4.1 9.4 12 12-7.9 2.6-10.4 5.1-12 12C10.4 17.1 7.9 14.6 0 12 7.9 9.4 10.4 6.9 12 0Z" /></svg>
-              <span className="h-px w-12 bg-current md:w-20" />
-            </div>
-            <h2 className="font-[family-name:var(--font-display)] text-[clamp(2rem,4.4vw,4.5rem)] font-normal leading-tight" data-reveal>
-              {s.headingAccent}{s.headingAccent && " "}<span className="italic">{s.heading}</span>
+      <div className="bg-primary px-6 py-16 text-primary-foreground md:py-24">
+        <div className="mx-auto max-w-[1440px]">
+          <div className="grid gap-8 lg:grid-cols-[1fr_1fr] lg:items-end lg:gap-10">
+            <h2 className="display-lg" data-reveal>
+              {s.headingAccent && (
+                <>
+                  <span className="fancy !text-primary-foreground">{s.headingAccent}</span>{" "}
+                </>
+              )}
+              {s.heading}
             </h2>
             {s.intro && (
-              <p className="mt-4 max-w-3xl text-base leading-relaxed text-[#fff9ed]/80 md:text-lg" data-reveal>{s.intro}</p>
+              <p className="text-lg opacity-80 md:text-xl" data-reveal>
+                {s.intro}
+              </p>
             )}
           </div>
           {s.stats.length > 0 && (
-            <div className="mt-8 grid grid-cols-2 md:mt-12 lg:grid-cols-3" aria-label="Why Najm highlights">
+            <div className="mt-12 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:mt-16 lg:grid-cols-4">
               {s.stats.map((stat, i) => (
-                <article key={`${stat.value}-${i}`} data-reveal
-                  className={`flex min-w-0 flex-col items-center gap-2 border-[#e5c895]/30 px-3 py-4 text-center lg:flex-row lg:gap-4 lg:px-6 lg:py-5 lg:text-left ${i >= 2 ? "max-lg:border-t" : ""} ${i >= 3 ? "lg:border-t" : ""} ${i % 2 === 1 ? "max-lg:border-l" : ""} ${i % 3 !== 0 ? "lg:border-l" : ""}`}>
-                  <WhyNajmIcon name={stat.icon} aria-hidden="true" className="h-8 w-8 shrink-0 text-[#e5c895] lg:h-11 lg:w-11" strokeWidth={1.5} />
-                  <div className="min-w-0">
-                    <h3 className="text-base font-semibold leading-tight md:text-xl lg:text-2xl">{stat.value}</h3>
-                    <p className="mt-1 text-xs leading-snug text-[#fff9ed]/80 md:text-base">{stat.label}</p>
-                  </div>
-                </article>
+                <div key={`${stat.value}-${i}`} data-reveal>
+                  <p className="display-md">{stat.value}</p>
+                  <p className="mt-2 text-base opacity-75 md:text-lg">{stat.label}</p>
+                </div>
               ))}
             </div>
           )}
         </div>
-        <img src="/images/OutlinerBuilding.png" alt="" aria-hidden="true" width={2305} height={416} loading="lazy"
-          className="mt-5 block h-24 w-full object-cover object-center opacity-40 md:mt-8 md:h-auto" />
       </div>
 
-      {(s.pillarsTitle || s.pillars.length > 0) && (
-        <div className="bg-cream px-6 py-16 md:py-24">
-          <div className="mx-auto max-w-[1440px]">
-            {s.pillarsTitle && (() => {
-              const [before, accent, after] = splitAccent(s.pillarsTitle, s.pillarsAccent);
-              return (
-                <h3 className="text-[clamp(1.8rem,2.8vw,2.75rem)] font-medium leading-tight tracking-tight" data-reveal>
-                  {before}<span className="text-primary">{accent}</span>{after}
-                </h3>
-              );
-            })()}
-            <div className="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {s.pillars.map((p, i) => (
-                <article key={`${p.title}-${i}`} className="rounded-[2rem] bg-background p-7 md:p-8" data-reveal>
-                  <span className="flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                    <WhyNajmIcon name={p.icon} aria-hidden="true" className="h-6 w-6" />
-                  </span>
-                  <h4 className="mt-10 text-2xl font-medium leading-tight tracking-tight">{p.title}</h4>
-                  {p.description && <p className="mt-3 text-base leading-relaxed text-muted-foreground">{p.description}</p>}
+      {(promises.heading || promises.headingAccent || promises.pillars.length > 0) && (
+        <div
+          id="six-promises"
+          className="scroll-mt-24 overflow-hidden bg-[#073e31] pt-14 text-[#fff9ed] md:pt-20"
+        >
+          <div className="mx-auto w-full px-5 md:px-[4vw]">
+            <div className="flex flex-col items-center text-center">
+              <div aria-hidden="true" className="mb-3 flex items-center gap-3 text-[#e5c895]">
+                <span className="h-px w-12 bg-current md:w-20" />
+                <svg viewBox="0 0 24 24" className="h-6 w-6 fill-current">
+                  <path d="M12 0c1.6 6.9 4.1 9.4 12 12-7.9 2.6-10.4 5.1-12 12C10.4 17.1 7.9 14.6 0 12 7.9 9.4 10.4 6.9 12 0Z" />
+                </svg>
+                <span className="h-px w-12 bg-current md:w-20" />
+              </div>
+              <h3
+                className="font-[family-name:var(--font-display)] text-[clamp(2rem,4vw,4rem)] font-normal leading-tight"
+                data-reveal
+              >
+                {promises.headingAccent}
+                {promises.headingAccent && " "}
+                <span className="italic">{promises.heading}</span>
+              </h3>
+              {promises.intro && (
+                <p
+                  className="mt-4 max-w-3xl text-base leading-relaxed text-[#fff9ed]/80 md:text-lg"
+                  data-reveal
+                >
+                  {promises.intro}
+                </p>
+              )}
+            </div>
+            <div
+              className="mt-10 grid grid-cols-2 md:grid-cols-2 lg:grid-cols-3"
+              aria-label="Six promises"
+            >
+              {promises.pillars.map((p, i) => (
+                <article
+                  key={`${p.title}-${i}`}
+                  data-reveal
+                  className={`flex min-w-0 flex-col items-center border-[#e5c895]/30 px-2 py-4 text-center sm:px-4 sm:py-5 md:flex-row md:items-start md:gap-4 md:px-6 md:text-left ${i >= 2 ? "border-t" : ""} ${i % 2 === 1 ? "border-l" : ""} lg:border-t-0 ${i >= 3 ? "lg:border-t" : ""} ${i % 3 === 0 ? "lg:border-l-0" : "lg:border-l"}`}
+                >
+                  <WhyNajmIcon
+                    name={p.icon}
+                    aria-hidden="true"
+                    className="mb-2 h-8 w-8 shrink-0 text-[#e5c895] sm:h-9 sm:w-9 md:mb-0 md:mt-1"
+                    strokeWidth={1.5}
+                  />
+                  <div>
+                    <h4 className="text-sm font-semibold leading-tight sm:text-base md:text-xl lg:text-2xl">
+                      {p.title}
+                    </h4>
+                    {p.description && (
+                      <p className="mt-1 text-xs leading-snug text-[#fff9ed]/75 sm:text-sm md:mt-2 md:text-base">
+                        {p.description}
+                      </p>
+                    )}
+                  </div>
                 </article>
               ))}
             </div>
           </div>
+          <img
+            src="/images/OutlinerBuilding.png"
+            alt=""
+            aria-hidden="true"
+            width={2305}
+            height={416}
+            loading="lazy"
+            className="mt-6 block h-24 w-full object-cover object-center opacity-40 md:mt-10 md:h-auto"
+          />
         </div>
       )}
 

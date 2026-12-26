@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Building2, Check, ChevronDown, Home, Search } from "lucide-react";
+import { Building2, Check, ChevronDown, Home, Search, X } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   CATEGORY_LABELS,
@@ -14,6 +14,73 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+
+function MobileBottomSelect({
+  label,
+  value,
+  options,
+  placeholder,
+  onChange,
+  disabled = false,
+}: {
+  label: string;
+  value: string;
+  options: { value: string; label: string }[];
+  placeholder: string;
+  onChange: (value: string) => void;
+  disabled?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const selected = options.find((option) => option.value === value)?.label ?? placeholder;
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => setOpen(true)}
+        aria-label={label}
+        className="flex min-h-12 w-full items-center justify-between rounded-xl border border-border/70 bg-cream px-3.5 py-2.5 text-left text-sm disabled:opacity-60 md:hidden"
+      >
+        <span className={value ? "font-medium" : "text-muted-foreground"}>{selected}</span>
+        <ChevronDown className="h-4 w-4 shrink-0" />
+      </button>
+      <DialogContent className="fixed inset-x-0 bottom-0 top-auto z-[100] flex h-[min(50dvh,520px)] min-h-[320px] max-h-[60dvh] w-full translate-x-0 translate-y-0 flex-col gap-0 rounded-t-[1.75rem] border-0 bg-background p-0 shadow-2xl transition-transform duration-300 ease-out data-[state=closed]:translate-y-full data-[state=open]:translate-y-0 data-[state=open]:animate-none data-[state=closed]:animate-none md:hidden [&>button]:hidden">
+        <div className="mx-auto mt-3 h-1.5 w-14 rounded-full bg-border" />
+        <div className="flex items-center justify-between px-5 pb-4 pt-7">
+          <DialogTitle className="font-[family-name:var(--font-display)] text-xl font-normal text-primary">
+            {label}
+          </DialogTitle>
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
+            aria-label="Close"
+            className="p-2 text-muted-foreground"
+          >
+            <X className="h-7 w-7" />
+          </button>
+        </div>
+        <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-4 pb-8">
+          {[{ value: "", label: placeholder }, ...options].map((option) => (
+            <button
+              key={option.value || "__any__"}
+              type="button"
+              aria-selected={option.value === value}
+              onClick={() => {
+                onChange(option.value);
+                setOpen(false);
+              }}
+              className={`flex min-h-[3.75rem] w-full items-center rounded-xl border-2 px-4 text-left text-base ${option.value === value ? "border-primary bg-primary font-semibold text-primary-foreground" : "border-border/70"}`}
+            >
+              {option.label}
+              {option.value === value && <Check className="ml-auto h-5 w-5" />}
+            </button>
+          ))}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 /** Multi-select dropdown with a search box (used for Location). */
 export function MultiSelectDropdown({
@@ -157,28 +224,42 @@ export function SingleSelectDropdown({
   const list = value && !hasValue ? [value, ...options] : options;
 
   return (
-    <Select value={value || undefined} onValueChange={onChange} disabled={disabled}>
-      <SelectTrigger
-        aria-label={label}
-        className="h-11 w-full rounded-xl border-0 bg-cream px-3.5 text-[13px] shadow-none focus:ring-1 focus:ring-primary disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        <SelectValue placeholder={placeholder} />
-      </SelectTrigger>
-      <SelectContent
-        align="start"
-        className="z-[80] rounded-xl border-border bg-background shadow-soft"
-      >
-        {list.map((option) => (
-          <SelectItem
-            key={option}
-            value={option}
-            className="rounded-lg py-2.5 text-[13px] focus:bg-primary/10 focus:text-foreground"
+    <>
+      <div className="hidden md:block">
+        <Select value={value || undefined} onValueChange={onChange} disabled={disabled}>
+          <SelectTrigger
+            aria-label={label}
+            className="h-11 w-full rounded-xl border-0 bg-cream px-3.5 text-[13px] shadow-none focus:ring-1 focus:ring-primary disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {option}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+            <SelectValue placeholder={placeholder} />
+          </SelectTrigger>
+          <SelectContent
+            align="start"
+            className="z-[80] rounded-xl border-border bg-background shadow-soft"
+          >
+            {list.map((option) => (
+              <SelectItem
+                key={option}
+                value={option}
+                className="rounded-lg py-2.5 text-[13px] focus:bg-primary/10 focus:text-foreground"
+              >
+                {option}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="md:hidden">
+        <MobileBottomSelect
+          label={label}
+          value={value}
+          options={list.map((option) => ({ value: option, label: option }))}
+          placeholder={placeholder}
+          onChange={onChange}
+          disabled={disabled}
+        />
+      </div>
+    </>
   );
 }
 
@@ -189,45 +270,61 @@ export function OptionSelectDropdown({
   onChange,
   placeholder,
   label,
+  disabled = false,
 }: {
   options: { value: string; label: string }[];
   value: string | undefined;
   onChange: (next: string) => void;
   placeholder: string;
   label: string;
+  disabled?: boolean;
 }) {
   return (
-    <Select
-      value={value || "__all__"}
-      onValueChange={(next) => onChange(next === "__all__" ? "" : next)}
-    >
-      <SelectTrigger
-        aria-label={label}
-        className="h-11 w-full rounded-xl border-0 bg-cream px-3.5 text-[13px] shadow-none focus:ring-1 focus:ring-primary"
-      >
-        <SelectValue placeholder={placeholder} />
-      </SelectTrigger>
-      <SelectContent
-        align="start"
-        className="z-[80] rounded-xl border-border bg-background shadow-soft"
-      >
-        <SelectItem
-          value="__all__"
-          className="rounded-lg py-2.5 text-[13px] focus:bg-primary/10 focus:text-foreground"
+    <>
+      <div className="hidden md:block">
+        <Select
+          value={value || "__all__"}
+          onValueChange={(next) => onChange(next === "__all__" ? "" : next)}
+          disabled={disabled}
         >
-          Any
-        </SelectItem>
-        {options.map((option) => (
-          <SelectItem
-            key={option.value}
-            value={option.value}
-            className="rounded-lg py-2.5 text-[13px] focus:bg-primary/10 focus:text-foreground"
+          <SelectTrigger
+            aria-label={label}
+            className="h-11 w-full rounded-xl border-0 bg-cream px-3.5 text-[13px] shadow-none focus:ring-1 focus:ring-primary"
           >
-            {option.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+            <SelectValue placeholder={placeholder} />
+          </SelectTrigger>
+          <SelectContent
+            align="start"
+            className="z-[80] rounded-xl border-border bg-background shadow-soft"
+          >
+            <SelectItem
+              value="__all__"
+              className="rounded-lg py-2.5 text-[13px] focus:bg-primary/10 focus:text-foreground"
+            >
+              Any
+            </SelectItem>
+            {options.map((option) => (
+              <SelectItem
+                key={option.value}
+                value={option.value}
+                className="rounded-lg py-2.5 text-[13px] focus:bg-primary/10 focus:text-foreground"
+              >
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="md:hidden">
+        <MobileBottomSelect
+          label={label}
+          value={value ?? ""}
+          options={options}
+          placeholder={placeholder}
+          onChange={onChange}
+        />
+      </div>
+    </>
   );
 }
 
@@ -248,6 +345,7 @@ export function PropertyTypeFilter({
   onChange: (category: string | undefined, type: string | undefined, refinement?: string) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
   const [hoveredType, setHoveredType] = useState("");
   const lowerType = (type ?? "").toLowerCase();
   const typeIsCategoryWord = lowerType === "residential" || lowerType === "commercial";
@@ -279,7 +377,10 @@ export function PropertyTypeFilter({
               key={key}
               type="button"
               aria-pressed={active === key}
-              onClick={() => { onChange(active === key ? undefined : key, undefined, ""); setHoveredType(""); }}
+              onClick={() => {
+                onChange(active === key ? undefined : key, undefined, "");
+                setHoveredType("");
+              }}
               className={`flex flex-1 items-center justify-center gap-1.5 rounded-full py-1.5 text-[13px] transition-colors ${active === key ? "bg-primary text-primary-foreground" : "hover:bg-background"}`}
             >
               {/* <Icon className="h-3.5 w-3.5" /> */}
@@ -288,46 +389,219 @@ export function PropertyTypeFilter({
           );
         })}
       </div>
-      <Popover open={open} onOpenChange={(next) => { setOpen(next); if (!next) setHoveredType(""); }}>
-        <PopoverTrigger asChild>
-          <button type="button" disabled={!active} aria-expanded={open} aria-label="Property type" className="flex h-11 w-full items-center justify-between gap-2 rounded-xl bg-cream px-3.5 text-left text-[13px] disabled:cursor-not-allowed disabled:opacity-60">
-            <span className="truncate">{value ? `${value}${refinement ? ` · ${refinement}` : ""}` : active ? `All ${CATEGORY_LABELS[active].toLowerCase()} types` : "Select a category first"}</span>
-            <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
-          </button>
-        </PopoverTrigger>
-        <PopoverContent align="start" sideOffset={6} className="z-[80] w-[min(480px,calc(100vw-2rem))] rounded-xl border-border bg-background p-1.5 shadow-soft">
-          <div className="flex min-h-44" onMouseLeave={() => setHoveredType("")}>
-            <div className="min-w-0 flex-1">
-              <button type="button" onClick={() => { onChange(active, undefined, ""); setOpen(false); }} className="flex w-full items-center rounded-lg px-2.5 py-2.5 text-left text-[13px] hover:bg-primary/10">All {active ? CATEGORY_LABELS[active].toLowerCase() : "property"} types</button>
-              <div role="listbox" aria-label="Property types" className="max-h-56 overflow-y-auto">
-                {options.map((option) => {
-                  const refinements = refinementsByType[option.toLowerCase()] ?? [];
-                  return (
-                    <button key={option} type="button" role="option" aria-selected={value === option} onMouseEnter={() => setHoveredType(refinements.length ? option : "")} onFocus={() => setHoveredType(refinements.length ? option : "")} onClick={() => { onChange(active, option, ""); setOpen(false); }} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2.5 text-left text-[13px] hover:bg-primary/10">
-                      <span className="flex-1 truncate">{option}</span>
-                      {refinements.length > 0 && <ChevronDown className="h-3.5 w-3.5 -rotate-90" />}
-                      {value === option && !refinement && <Check className="h-3.5 w-3.5" />}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-            {(refinementsByType[hoveredType.toLowerCase()]?.length ?? 0) > 0 && (
-              <div className="ml-1.5 w-1/2 border-l border-border/60 pl-1.5">
-                <p className="px-2.5 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">{hoveredType} refinements</p>
-                <div role="listbox" aria-label={`${hoveredType} refinements`} className="max-h-56 overflow-y-auto">
-                  {refinementsByType[hoveredType.toLowerCase()]?.map((option) => (
-                    <button key={option} type="button" role="option" aria-selected={value === hoveredType && refinement === option} onClick={() => { onChange(active, hoveredType, option); setOpen(false); }} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2.5 text-left text-[13px] hover:bg-primary/10">
-                      <span className="flex-1 truncate">{option}</span>
-                      {value === hoveredType && refinement === option && <Check className="h-3.5 w-3.5 text-primary" />}
-                    </button>
-                  ))}
+      <div className="hidden md:block">
+        <Popover
+          open={open}
+          onOpenChange={(next) => {
+            setOpen(next);
+            if (!next) setHoveredType("");
+          }}
+        >
+          <PopoverTrigger asChild>
+            <button
+              type="button"
+              disabled={!active}
+              aria-expanded={open}
+              aria-label="Property type"
+              className="flex h-11 w-full items-center justify-between gap-2 rounded-xl bg-cream px-3.5 text-left text-[13px] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <span className="truncate">
+                {value
+                  ? `${value}${refinement ? ` · ${refinement}` : ""}`
+                  : active
+                    ? `All ${CATEGORY_LABELS[active].toLowerCase()} types`
+                    : "Select a category first"}
+              </span>
+              <ChevronDown
+                className={`h-4 w-4 shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
+              />
+            </button>
+          </PopoverTrigger>
+          <PopoverContent
+            align="start"
+            sideOffset={6}
+            className="z-[80] w-[min(480px,calc(100vw-2rem))] rounded-xl border-border bg-background p-1.5 shadow-soft"
+          >
+            <div className="flex min-h-44" onMouseLeave={() => setHoveredType("")}>
+              <div className="min-w-0 flex-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onChange(active, undefined, "");
+                    setOpen(false);
+                  }}
+                  className="flex w-full items-center rounded-lg px-2.5 py-2.5 text-left text-[13px] hover:bg-primary/10"
+                >
+                  All {active ? CATEGORY_LABELS[active].toLowerCase() : "property"} types
+                </button>
+                <div
+                  role="listbox"
+                  aria-label="Property types"
+                  className="max-h-56 overflow-y-auto"
+                >
+                  {options.map((option) => {
+                    const refinements = refinementsByType[option.toLowerCase()] ?? [];
+                    return (
+                      <button
+                        key={option}
+                        type="button"
+                        role="option"
+                        aria-selected={value === option}
+                        onMouseEnter={() => setHoveredType(refinements.length ? option : "")}
+                        onFocus={() => setHoveredType(refinements.length ? option : "")}
+                        onClick={() => {
+                          onChange(active, option, "");
+                          setOpen(false);
+                        }}
+                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2.5 text-left text-[13px] hover:bg-primary/10"
+                      >
+                        <span className="flex-1 truncate">{option}</span>
+                        {refinements.length > 0 && (
+                          <ChevronDown className="h-3.5 w-3.5 -rotate-90" />
+                        )}
+                        {value === option && !refinement && <Check className="h-3.5 w-3.5" />}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
+              {(refinementsByType[hoveredType.toLowerCase()]?.length ?? 0) > 0 && (
+                <div className="ml-1.5 w-1/2 border-l border-border/60 pl-1.5">
+                  <p className="px-2.5 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                    {hoveredType} refinements
+                  </p>
+                  <div
+                    role="listbox"
+                    aria-label={`${hoveredType} refinements`}
+                    className="max-h-56 overflow-y-auto"
+                  >
+                    {refinementsByType[hoveredType.toLowerCase()]?.map((option) => (
+                      <button
+                        key={option}
+                        type="button"
+                        role="option"
+                        aria-selected={value === hoveredType && refinement === option}
+                        onClick={() => {
+                          onChange(active, hoveredType, option);
+                          setOpen(false);
+                        }}
+                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2.5 text-left text-[13px] hover:bg-primary/10"
+                      >
+                        <span className="flex-1 truncate">{option}</span>
+                        {value === hoveredType && refinement === option && (
+                          <Check className="h-3.5 w-3.5 text-primary" />
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </PopoverContent>
+        </Popover>
+      </div>
+      <Dialog open={mobileOpen} onOpenChange={setMobileOpen}>
+        <button
+          type="button"
+          disabled={!active}
+          onClick={() => setMobileOpen(true)}
+          className="flex min-h-12 w-full items-center justify-between rounded-xl border border-border/70 bg-cream px-3.5 text-left text-sm disabled:opacity-60 md:hidden"
+        >
+          <span>
+            {value
+              ? `${value}${refinement ? ` · ${refinement}` : ""}`
+              : active
+                ? `All ${CATEGORY_LABELS[active].toLowerCase()} types`
+                : "Select a category first"}
+          </span>
+          <ChevronDown className="h-4 w-4" />
+        </button>
+        <DialogContent className="fixed inset-x-0 bottom-0 top-auto z-[100] flex h-[min(50dvh,520px)] min-h-[320px] max-h-[60dvh] w-full translate-x-0 translate-y-0 flex-col gap-0 rounded-t-[1.75rem] border-0 bg-background p-0 shadow-2xl transition-transform duration-300 ease-out data-[state=closed]:translate-y-full data-[state=open]:translate-y-0 data-[state=open]:animate-none data-[state=closed]:animate-none md:hidden [&>button]:hidden">
+          <div className="mx-auto mt-3 h-1.5 w-14 rounded-full bg-border" />
+          <div className="flex items-center justify-between px-5 pb-4 pt-7">
+            <DialogTitle className="font-[family-name:var(--font-display)] text-xl font-normal text-primary">
+              Property type
+            </DialogTitle>
+            <button
+              type="button"
+              onClick={() => setMobileOpen(false)}
+              aria-label="Close"
+              className="p-2 text-muted-foreground"
+            >
+              <X className="h-7 w-7" />
+            </button>
+          </div>
+          <div className="flex gap-2 px-4 pb-3">
+            {keys.map((key) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={active === key}
+                onClick={() => {
+                  onChange(active === key ? undefined : key, undefined, "");
+                  setHoveredType("");
+                }}
+                className={`flex-1 rounded-xl border-2 px-3 py-3 font-semibold ${active === key ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}
+              >
+                {CATEGORY_LABELS[key]}
+              </button>
+            ))}
+          </div>
+          <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-4 pb-8">
+            {!active ? (
+              <p className="p-4 text-muted-foreground">Choose a category first.</p>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onChange(active, undefined, "");
+                    setMobileOpen(false);
+                  }}
+                  className="min-h-16 w-full rounded-xl border-2 border-border px-4 text-left"
+                >
+                  All {CATEGORY_LABELS[active].toLowerCase()} types
+                </button>
+                {options.map((item) => (
+                  <div key={item} className="rounded-xl border-2 border-border p-3">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const refinements = refinementsByType[item] ?? [];
+                        if (refinements.length) setHoveredType(hoveredType === item ? "" : item);
+                        else {
+                          onChange(active, item, "");
+                          setMobileOpen(false);
+                        }
+                      }}
+                      className="flex min-h-12 w-full items-center justify-between px-2 text-left font-semibold"
+                    >
+                      {item}
+                      <ChevronDown
+                        className={`h-4 w-4 ${hoveredType === item ? "rotate-180" : ""}`}
+                      />
+                    </button>
+                    {hoveredType === item &&
+                      (refinementsByType[item] ?? []).map((ref) => (
+                        <button
+                          key={ref}
+                          type="button"
+                          onClick={() => {
+                            onChange(active, item, ref);
+                            setMobileOpen(false);
+                          }}
+                          className="mt-2 block w-full rounded-lg bg-cream px-3 py-3 text-left"
+                        >
+                          {ref}
+                        </button>
+                      ))}
+                  </div>
+                ))}
+              </>
             )}
           </div>
-        </PopoverContent>
-      </Popover>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
