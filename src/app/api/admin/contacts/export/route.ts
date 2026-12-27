@@ -15,7 +15,10 @@ export async function GET(request: Request) {
   const type = new URL(request.url).searchParams.get("type");
   const where = type && type in LABEL ? { type: type as keyof typeof LABEL } : undefined;
 
-  const contacts = await prisma.contact.findMany({ where, orderBy: { createdAt: "desc" } });
+  const contacts = await prisma.contact.findMany({
+    ...(where ? { where } : {}),
+    orderBy: { createdAt: "desc" },
+  });
   const rows = [
     ["Name", "Email", "Phone", "Type", "City", "Notes", "Added"],
     ...contacts.map((c) => [c.name, c.email, c.phone ?? "", LABEL[c.type], c.city, c.notes, c.createdAt.toISOString()]),

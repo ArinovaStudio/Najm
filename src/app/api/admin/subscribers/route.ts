@@ -41,7 +41,7 @@ export async function GET(request: NextRequest) {
         createdAt: s.createdAt.toISOString(),
       })),
       total,
-      nextCursor: hasMore ? page[page.length - 1].id : null,
+      nextCursor: hasMore ? (page[page.length - 1]?.id ?? null) : null,
     });
   } catch (cause) {
     console.error("Admin subscribers GET error:", cause);

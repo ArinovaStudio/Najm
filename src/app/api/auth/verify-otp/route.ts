@@ -25,7 +25,7 @@ export async function POST(request: Request) {
             );
         }
 
-        const secret = process.env.OTP_SECRET;
+        const secret = process.env["OTP_SECRET"];
 
         if (!secret) {
             return NextResponse.json(

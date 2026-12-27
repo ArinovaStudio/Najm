@@ -53,7 +53,7 @@ const poly = (pts: Pt[], r: number, closed = false): Shape => {
   const n = pts.length;
   const nodes = pts.map((p, i) => {
     if (!closed && (i === 0 || i === n - 1)) return { inn: p, out: p, p: null as Pt | null };
-    const a = pts[(i + n - 1) % n], b = pts[(i + 1) % n];
+    const a = pts[(i + n - 1) % n]!, b = pts[(i + 1) % n]!;
     const d = Math.min(r, Math.hypot(a[0] - p[0], a[1] - p[1]) / 2, Math.hypot(b[0] - p[0], b[1] - p[1]) / 2);
     const ua = unit(p, a), ub = unit(p, b);
     return {
@@ -63,7 +63,7 @@ const poly = (pts: Pt[], r: number, closed = false): Shape => {
     };
   });
   const segs: Seg[] = [];
-  const start = nodes[0].out;
+  const start = nodes[0]!.out;
   let cur = start;
   const walk = (node: (typeof nodes)[number]) => {
     segs.push(lineSeg(cur, node.inn));
@@ -73,8 +73,8 @@ const poly = (pts: Pt[], r: number, closed = false): Shape => {
       cur = node.out;
     }
   };
-  for (let i = 1; i < n; i++) walk(nodes[i]);
-  if (closed) walk(nodes[0]);
+  for (let i = 1; i < n; i++) walk(nodes[i]!);
+  if (closed) walk(nodes[0]!);
   return { start, segs };
 };
 
@@ -120,14 +120,14 @@ const ellipse = (cx: number, cy: number, rx: number, ry = rx): Shape => {
   const ang = [180, 270, 360, 450, 540].map((d) => (d * Math.PI) / 180);
   const pt = (t: number): Pt => [cx + rx * Math.cos(t), cy + ry * Math.sin(t)];
   const segs = ang.slice(1).map((t1, i) => {
-    const t0 = ang[i], k = (4 / 3) * Math.tan((t1 - t0) / 4), p0 = pt(t0), p1 = pt(t1);
+    const t0 = ang[i]!, k = (4 / 3) * Math.tan((t1 - t0) / 4), p0 = pt(t0), p1 = pt(t1);
     return [
       p0[0] - k * rx * Math.sin(t0), p0[1] + k * ry * Math.cos(t0),
       p1[0] + k * rx * Math.sin(t1), p1[1] - k * ry * Math.cos(t1),
       p1[0], p1[1],
     ] as Seg;
   });
-  return { start: pt(ang[0]), segs };
+  return { start: pt(ang[0]!), segs };
 };
 
 const line = (x1: number, y1: number, x2: number, y2: number): Shape => ({
@@ -168,9 +168,9 @@ const curveTo = (p0: Pt, p1: Pt, p2: Pt): Shape => ({
 /** Split one cubic in two (de Casteljau at t = .5) without changing its look. */
 const split = (from: Pt, s: Seg): [Seg, Seg] => {
   const m = (a: number, b: number) => (a + b) / 2;
-  const ab = [m(from[0], s[0]), m(from[1], s[1])], bc = [m(s[0], s[2]), m(s[1], s[3])], cd = [m(s[2], s[4]), m(s[3], s[5])];
-  const abc = [m(ab[0], bc[0]), m(ab[1], bc[1])], bcd = [m(bc[0], cd[0]), m(bc[1], cd[1])];
-  const mid = [m(abc[0], bcd[0]), m(abc[1], bcd[1])];
+  const ab: Pt = [m(from[0], s[0]), m(from[1], s[1])], bc: Pt = [m(s[0], s[2]), m(s[1], s[3])], cd: Pt = [m(s[2], s[4]), m(s[3], s[5])];
+  const abc: Pt = [m(ab[0], bc[0]), m(ab[1], bc[1])], bcd: Pt = [m(bc[0], cd[0]), m(bc[1], cd[1])];
+  const mid: Pt = [m(abc[0], bcd[0]), m(abc[1], bcd[1])];
   return [
     [ab[0], ab[1], abc[0], abc[1], mid[0], mid[1]],
     [bcd[0], bcd[1], cd[0], cd[1], s[4], s[5]],
@@ -184,12 +184,12 @@ const fit = (shape: Shape): Shape => {
   while (segs.length < N) {
     let p = shape.start, best = 0, bestLen = -1, bestStart = p;
     for (let i = 0; i < segs.length; i++) {
-      const s = segs[i];
+      const s = segs[i]!;
       const len = Math.hypot(s[0] - p[0], s[1] - p[1]) + Math.hypot(s[2] - s[0], s[3] - s[1]) + Math.hypot(s[4] - s[2], s[5] - s[3]);
       if (len > bestLen + 1e-6) { best = i; bestLen = len; bestStart = p; }
       p = [s[4], s[5]];
     }
-    segs.splice(best, 1, ...split(bestStart, segs[best]));
+    segs.splice(best, 1, ...split(bestStart, segs[best]!));
   }
   return { start: shape.start, segs };
 };
@@ -345,7 +345,7 @@ export function PageLoader({ loading = true, minDuration = 2 }: PageLoaderProps)
       const g = guideAttr(SHAPES.house.guides);
       guideKeys.forEach((k) => gsap.set(guide[k], { attr: g[k] }));
       strokes.forEach((p, i) => {
-        p.setAttribute('d', SHAPES.house.d[i]);
+        p.setAttribute('d', SHAPES.house.d[i]!);
         gsap.set(p, { fillOpacity: 0, clearProps: 'strokeDasharray,strokeDashoffset,opacity' });
       });
       words.forEach((w, i) => gsap.set(w, { yPercent: i ? 110 : 0 }));
@@ -356,16 +356,16 @@ export function PageLoader({ loading = true, minDuration = 2 }: PageLoaderProps)
     const makeLoop = () => {
       const tl = track(gsap.timeline({ repeat: -1, paused: true }));
       ORDER.forEach((from, n) => {
-        const to = ORDER[(n + 1) % 3], t = n * 1.25, a = SHAPES[from], b = SHAPES[to];
+        const to = ORDER[(n + 1) % 3]!, t = n * 1.25, a = SHAPES[from], b = SHAPES[to];
         tl.fromTo(lit(from), { fillOpacity: 1 }, { fillOpacity: 0, duration: 0.2, immediateRender: false }, t + 0.1);
         strokes.forEach((p, i) =>
-          tl.fromTo(p, { attr: { d: a.d[i] } },
-            { attr: { d: b.d[i] }, duration: 0.8, ease: 'power3.inOut', immediateRender: false }, t + 0.15 + i * 0.008));
+          tl.fromTo(p, { attr: { d: a.d[i]! } },
+            { attr: { d: b.d[i]! }, duration: 0.8, ease: 'power3.inOut', immediateRender: false }, t + 0.15 + i * 0.008));
         const ga = guideAttr(a.guides), gb = guideAttr(b.guides);
         guideKeys.forEach((k) =>
           tl.fromTo(guide[k], { attr: ga[k] }, { attr: gb[k], duration: 0.85, ease: 'power3.inOut', immediateRender: false }, t + 0.15));
-        tl.fromTo(words[n], { yPercent: 0 }, { yPercent: -110, duration: 0.4, ease: 'power3.inOut', immediateRender: false }, t + 0.35);
-        tl.fromTo(words[(n + 1) % 3], { yPercent: 110 }, { yPercent: 0, duration: 0.4, ease: 'power3.inOut', immediateRender: false }, t + 0.35);
+        tl.fromTo(words[n]!, { yPercent: 0 }, { yPercent: -110, duration: 0.4, ease: 'power3.inOut', immediateRender: false }, t + 0.35);
+        tl.fromTo(words[(n + 1) % 3]!, { yPercent: 110 }, { yPercent: 0, duration: 0.4, ease: 'power3.inOut', immediateRender: false }, t + 0.35);
         tl.fromTo(lit(to), { fillOpacity: 0 }, { fillOpacity: 1, duration: 0.22, stagger: 0.02, immediateRender: false }, t + 1);
       });
       tl.to({}, { duration: 0.001 }, ORDER.length * 1.25); // pad so the last building gets its pause

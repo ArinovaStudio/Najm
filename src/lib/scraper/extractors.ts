@@ -991,10 +991,14 @@ function getCardElements($: CheerioAPI): Element[] {
     ".card",
   ];
 
+  const isElement = (node: unknown): node is Element =>
+    typeof node === "object" && node !== null && (node as { type?: unknown }).type === "tag";
+
   const found: Element[] = [];
   const seen = new Set<Element>();
   for (const selector of candidates) {
     $(selector).each((_idx, el) => {
+      if (!isElement(el)) return;
       if (seen.has(el)) return;
       if ($(el).closest(EXCLUDED_CARD_ANCESTORS).length > 0) return;
       // Avoid huge wrapper elements containing other cards

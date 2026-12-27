@@ -29,14 +29,14 @@ export async function POST(request: Request) {
 
     const data = body as Record<string, unknown>;
 
-    const name = getString(data.name);
-    const email = getString(data.email).toLowerCase();
-    const phone = getString(data.phone);
-    const investorType = getString(data.investorType);
-    const allocationTier = getString(data.allocationTier);
-    const region = getString(data.region);
-    const message = getString(data.message);
-    const source = getString(data.source);
+    const name = getString(data["name"]);
+    const email = getString(data["email"]).toLowerCase();
+    const phone = getString(data["phone"]);
+    const investorType = getString(data["investorType"]);
+    const allocationTier = getString(data["allocationTier"]);
+    const region = getString(data["region"]);
+    const message = getString(data["message"]);
+    const source = getString(data["source"]);
 
     if (!name || !email || !phone || !investorType) {
       return NextResponse.json(
