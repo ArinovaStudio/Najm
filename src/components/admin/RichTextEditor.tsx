@@ -1,8 +1,8 @@
 "use client";
 import { useRef } from "react";
-import { EditorContent, useEditor } from "@tiptap/react";
-import StarterKit from "@tiptap/starter-kit";
-import Image from "@tiptap/extension-image";
+import { EditorContent, useEditor } from "../../../node_modules/@tiptap/react/dist/useEditor";
+import StarterKit from "../../../node_modules/@tiptap/starter-kit/dist/starter-kit";
+import Image from "../../../node_modules/@tiptap/extension-image/dist/image";
 import Placeholder from "@tiptap/extension-placeholder";
 import { Bold, Heading2, Heading3, ImagePlus, Italic, Link as LinkIcon, List, ListOrdered, Minus, Quote, Redo2, Strikethrough, Underline as UnderlineIcon, Undo2 } from "lucide-react";
 import { toast } from "sonner";
@@ -19,7 +19,7 @@ function Btn({ active, onClick, label, children }: { active?: boolean; onClick: 
 export function RichTextEditor({ value, onChange }: { value: string; onChange: (html: string) => void }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const editor = useEditor({
-    immediatelyRender: false, 
+    immediatelyRender: false,
     extensions: [
       StarterKit.configure({ heading: { levels: [2, 3, 4] }, link: { openOnClick: false, autolink: true } }),
       Image,

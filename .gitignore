@@ -49,3 +49,4 @@ src/generated/
 *.tsbuildinfo
 
 public/properties/*
+scraped-data/

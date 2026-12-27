@@ -28,7 +28,11 @@ export function listingToProperty(listing: ListingWithMedia): AdminProperty {
     id: listing.slug,
     title: listing.title,
     city: listing.city,
-    ...(listing.location?.country?.name ? { country: listing.location.country.name } : {}),
+    ...(listing.location?.country?.name
+      ? { country: listing.location.country.name }
+      : listing.state
+        ? { country: listing.state }
+        : {}),
     ...(listing.location?.name ? { locationName: listing.location.name } : {}),
     currencyCode: listing.currencyCode || "SAR",
     ...(listing.locationId ? { locationId: listing.locationId } : {}),

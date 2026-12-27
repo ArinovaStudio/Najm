@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   Building2,
   Contact as ContactIcon,
+  DownloadCloud,
   ExternalLink,
   FileText,
   Inbox,
@@ -55,6 +56,7 @@ const NAV_GROUPS = [
   { title: "Property inventory", items: [
     { title: "Properties", url: "/admin/properties", icon: Building2 },
     { title: "Projects", url: "/admin/projects", icon: BriefcaseBusiness },
+    { title: "Scrap Data", url: "/admin/scrap-data", icon: DownloadCloud },
   ] },
   { title: "Places", items: [
     { title: "Locations", url: "/admin/locations", icon: MapPin },
