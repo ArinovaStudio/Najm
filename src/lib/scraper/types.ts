@@ -9,6 +9,8 @@ export type ScrapedProperty = {
   short: string;
   description: string;
   price: number | null;
+  priceOnCall?: boolean | undefined;
+  priceLabel?: string | undefined;
   currency: string | null;
   listingType: "Sale" | "Rent";
   propertyType: string;

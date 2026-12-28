@@ -495,7 +495,7 @@ export function PropertyEditor({ initial }: { initial: AdminProperty }) {
       !(p.developerGuide?.["constructionStatus"] || p.status) && "construction status",
       (!validGeography || !validLocation) && "country and city, with a matching location if selected",
       !p.district.trim() && "district",
-      p.price <= 0 && "price",
+      !x.priceOnCall && p.price <= 0 && "price",
       p.area <= 0 && "area",
       p.images.length === 0 && "a photo",
       !p.short.trim() && !p.description.trim() && "a property description",
@@ -955,15 +955,49 @@ export function PropertyEditor({ initial }: { initial: AdminProperty }) {
           </Section>
 
           <Section title="Price & size">
-            <F label={`Price (${currencyCode}) *`}>
+            <F label={x.priceOnCall ? `Price (${currencyCode})` : `Price (${currencyCode}) *`}>
               <input
-                className="field"
+                className="field disabled:cursor-not-allowed disabled:opacity-60"
                 type="number"
                 min={0}
-                value={p.price || ""}
+                disabled={Boolean(x.priceOnCall)}
+                placeholder={x.priceOnCall ? "Get price on call" : "Enter price"}
+                value={x.priceOnCall ? "" : p.price || ""}
                 onChange={(e) => set("price", Number(e.target.value))}
               />
             </F>
+            <div className="flex flex-col justify-center gap-2 rounded-2xl bg-cream p-4">
+              <label className="flex cursor-pointer items-center justify-between gap-3">
+                <span>
+                  <span className="block text-sm font-medium text-foreground">
+                    Get price on call
+                  </span>
+                  <span className="block text-xs text-muted-foreground">
+                    Hide numeric price and ask buyers to call.
+                  </span>
+                </span>
+                <Switch
+                  checked={Boolean(x.priceOnCall)}
+                  onCheckedChange={(checked) => {
+                    setE("priceOnCall", checked);
+                    if (checked) {
+                      set("price", 0);
+                      if (!x.priceLabel?.trim()) setE("priceLabel", "Get price on call");
+                    }
+                  }}
+                />
+              </label>
+              {x.priceOnCall && (
+                <input
+                  className="field !h-9 !bg-background text-xs"
+                  maxLength={120}
+                  value={x.priceLabel ?? "Get price on call"}
+                  onChange={(e) => setE("priceLabel", e.target.value)}
+                  placeholder="Get price on call"
+                  aria-label="Price on call display text"
+                />
+              )}
+            </div>
             <F label={`Service charge (${currencyCode} / year)`}>
               <input
                 className="field"
@@ -1011,9 +1045,11 @@ export function PropertyEditor({ initial }: { initial: AdminProperty }) {
             </F>
             <F label="Price per m²">
               <div className="field text-muted-foreground">
-                {p.price && p.area
-                  ? formatCurrency(Math.round(p.price / p.area), currencyCode)
-                  : "Calculated automatically"}
+                {x.priceOnCall
+                  ? x.priceLabel?.trim() || "Get price on call"
+                  : p.price && p.area
+                    ? formatCurrency(Math.round(p.price / p.area), currencyCode)
+                    : "Calculated automatically"}
               </div>
             </F>
           </Section>
@@ -1520,7 +1556,11 @@ export function PropertyEditor({ initial }: { initial: AdminProperty }) {
             </div>
             <div className="p-3">
               <p className="text-2xl font-medium tracking-tight">
-                {p.price ? formatCurrency(p.price, currencyCode) : `${currencyCode} —`}
+                {x.priceOnCall
+                  ? x.priceLabel?.trim() || "Get price on call"
+                  : p.price
+                    ? formatCurrency(p.price, currencyCode)
+                    : `${currencyCode} —`}
               </p>
               <p className="mt-1 font-medium">{p.title || "Property title"}</p>
               <p className="flex items-center gap-1 text-sm text-muted-foreground">

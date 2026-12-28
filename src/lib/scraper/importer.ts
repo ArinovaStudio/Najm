@@ -182,7 +182,9 @@ export async function importScrapedProperties(options: ImportOptions): Promise<I
 
       // Compute price in target country currency
       const sourceCurrency = normalizeCurrencyCode(prop.currency) ?? country.currencyCode;
-      let finalPrice = prop.price != null && prop.price > 0 ? Math.round(prop.price) : 0;
+      const isOnCall = Boolean(prop.priceOnCall) || !(prop.price != null && prop.price > 0);
+      let finalPrice =
+        !isOnCall && prop.price != null && prop.price > 0 ? Math.round(prop.price) : 0;
       let convertedFrom: ImportItemResult["convertedFrom"];
 
       if (
@@ -279,6 +281,12 @@ export async function importScrapedProperties(options: ImportOptions): Promise<I
         sourceUrl: prop.sourceUrl,
         scrapedAt: new Date().toISOString(),
         extractionSource: prop.extractionSource,
+        ...(isOnCall
+          ? {
+              priceOnCall: true,
+              priceLabel: prop.priceLabel?.trim() || "Get best price on call",
+            }
+          : { priceOnCall: false }),
         ...(convertedFrom
           ? {
               originalPrice: convertedFrom.amount,

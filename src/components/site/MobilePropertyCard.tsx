@@ -7,7 +7,12 @@ import {
   MessageCircle,
   Phone,
 } from "lucide-react";
-import { formatCurrency, type Property } from "@/data/properties";
+import {
+  formatCurrency,
+  getPriceOnCallLabel,
+  isPriceOnCall,
+  type Property,
+} from "@/data/properties";
 import { PropertyCardLink } from "@/components/site/PropertyCardLink";
 import { PropertyCardGallery } from "@/components/site/PropertyCardGallery";
 import { getPropertyCardMeta, moneyUSD } from "@/components/site/property-card-meta";
@@ -72,9 +77,11 @@ export function MobilePropertyCard({
 
             <PropertyCardLink href={href} className="mt-2 block">
               <p className="truncate text-[17px] font-bold leading-none tracking-tight text-primary min-[400px]:text-[18px]">
-                {formatCurrency(p.price, p.currencyCode)}
+                {isPriceOnCall(p)
+                  ? getPriceOnCallLabel(p)
+                  : formatCurrency(p.price, p.currencyCode)}
               </p>
-              {(!p.currencyCode || p.currencyCode === "SAR") && (
+              {!isPriceOnCall(p) && (!p.currencyCode || p.currencyCode === "SAR") && (
                 <p className="mt-1 truncate text-[11px] leading-tight text-muted-foreground">
                   {moneyUSD(p.price)}
                 </p>

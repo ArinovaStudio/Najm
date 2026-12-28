@@ -31,7 +31,7 @@ const propertySchema = z
     projectId: z.string().min(1).max(200).nullable().optional(),
     agentId: z.string().min(1).max(200).nullable().optional(),
     type: z.string().trim().min(1).max(100),
-    price: z.number().int().positive(),
+    price: z.number().int().nonnegative(),
     area: z.number().positive(),
     beds: z.number().int().nonnegative(),
     baths: z.number().int().nonnegative(),
@@ -99,11 +99,20 @@ const propertySchema = z
         seoDescription: z.string().max(500),
         annualRent: z.number().nonnegative().optional(),
         priceGrowth5yr: z.number().min(-100).max(1000).optional(),
+        priceOnCall: z.boolean().optional(),
+        priceLabel: z.string().trim().max(120).optional(),
       })
       .optional(),
     developerGuide: z.record(z.string().trim().max(100), z.string().trim().max(5000)).optional(),
   })
   .superRefine((property, context) => {
+    if (!property.details?.priceOnCall && !(property.price > 0)) {
+      context.addIssue({
+        code: "custom",
+        path: ["price"],
+        message: "Enter a price greater than 0, or enable 'Get price on call'.",
+      });
+    }
     if (property.investment) {
       if (!(property.investment.yield > 0))
         context.addIssue({

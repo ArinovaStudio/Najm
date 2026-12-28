@@ -15,6 +15,8 @@ const scrapedPropertySchema = z.object({
   short: z.string().max(500).default(""),
   description: z.string().max(20000).default(""),
   price: z.number().nonnegative().nullable().default(null),
+  priceOnCall: z.boolean().optional(),
+  priceLabel: z.string().max(120).optional(),
   currency: z.string().max(10).nullable().default(null),
   listingType: z.enum(["Sale", "Rent"]).default("Sale"),
   propertyType: z.string().max(100).default("Villa"),

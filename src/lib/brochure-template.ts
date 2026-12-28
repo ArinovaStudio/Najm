@@ -1,4 +1,10 @@
-import { formatCurrency, propertyDetails, type Property } from "@/data/properties";
+import {
+  formatCurrency,
+  getPriceOnCallLabel,
+  isPriceOnCall,
+  propertyDetails,
+  type Property,
+} from "@/data/properties";
 import { normalizeAmenity } from "@/lib/property-amenities";
 
 type Details = ReturnType<typeof propertyDetails>;
@@ -95,7 +101,11 @@ export function buildBrochureHtml(p: Property, d: Details, origin: string): stri
     <div class="brand">Najm Estate</div>
     <h1>${esc(p.title)}</h1>
     <div class="loc">${esc(p.district)}, ${esc(p.city)}</div>
-    <div class="price">${esc(formatCurrency(p.price, p.currencyCode))}<small>${esc(formatCurrency(d.pricePerM2, p.currencyCode))} per m²</small></div>
+    <div class="price">${
+      isPriceOnCall(p)
+        ? esc(getPriceOnCallLabel(p))
+        : `${esc(formatCurrency(p.price, p.currencyCode))}<small>${esc(formatCurrency(d.pricePerM2, p.currencyCode))} per m²</small>`
+    }</div>
   </div>
 </section>
 
@@ -118,13 +128,17 @@ export function buildBrochureHtml(p: Property, d: Details, origin: string): stri
       <div class="sec"><h2>Nearby</h2><table>${pairs(d.nearby)}</table></div>
     </div>
     <div class="sec"><h2>Payment plan</h2><table>${pairs(d.plan)}</table></div>
-    <div class="sec"><h2>Costs</h2>
+    ${
+      isPriceOnCall(p)
+        ? `<div class="sec"><h2>Pricing</h2><p class="desc">${esc(getPriceOnCallLabel(p))}. Contact Najm Estate for current pricing and availability.</p></div>`
+        : `<div class="sec"><h2>Costs</h2>
       <table>
         <tr><td>Estimated real-estate transaction tax (5%)</td><td>${esc(formatCurrency(d.tax, p.currencyCode))}</td></tr>
         <tr><td>Estimated brokerage fee (2.5%)</td><td>${esc(formatCurrency(d.fee, p.currencyCode))}</td></tr>
         <tr><td>Indicative monthly mortgage (80% LTV, 25 yrs)</td><td>${esc(formatCurrency(d.mortgage, p.currencyCode))}</td></tr>
       </table>
-    </div>
+    </div>`
+    }
     ${p.investment ? `<div class="yield"><b>${esc(p.investment.yield)}%</b><span>Projected yield · ${esc(p.investment.label)}</span></div>` : ""}
     <p class="note">Figures are indicative and subject to change. Please contact Najm Estate to confirm availability, pricing and terms.</p>
   </div>

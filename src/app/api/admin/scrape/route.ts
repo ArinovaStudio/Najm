@@ -109,6 +109,71 @@ export async function POST(request: Request) {
   }
 }
 
+const patchPriceSchema = z.object({
+  jobId: z.string().min(4).max(100),
+  tempIds: z.array(z.string().min(1).max(100)).min(1).max(500),
+  price: z.number().nonnegative().nullable().optional(),
+  priceOnCall: z.boolean().optional(),
+  priceLabel: z.string().trim().max(120).optional(),
+});
+
+export async function PATCH(request: Request) {
+  const { error } = await guard(["ADMIN"]);
+  if (error) return error;
+
+  const parsed = patchPriceSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) {
+    return Response.json(
+      { error: parsed.error.issues[0]?.message ?? "Invalid price update." },
+      { status: 400 },
+    );
+  }
+
+  try {
+    const safeId = assertValidJobId(parsed.data.jobId);
+    const job = await loadScrapeJob(safeId);
+    if (!job) {
+      return Response.json({ error: "Scraped JSON file not found." }, { status: 404 });
+    }
+
+    const targets = new Set(parsed.data.tempIds);
+    let updatedCount = 0;
+
+    job.properties = job.properties.map((prop) => {
+      if (!targets.has(prop.tempId)) return prop;
+      updatedCount++;
+      if (parsed.data.priceOnCall) {
+        return {
+          ...prop,
+          price: 0,
+          priceOnCall: true,
+          priceLabel: parsed.data.priceLabel || "Get best price on call",
+        };
+      }
+      const nextPrice =
+        parsed.data.price !== undefined && parsed.data.price !== null
+          ? Math.round(parsed.data.price)
+          : prop.price;
+      const { priceOnCall: _drop1, priceLabel: _drop2, ...rest } = prop;
+      return {
+        ...rest,
+        price: nextPrice,
+        ...(nextPrice === 0 || nextPrice === null ? { priceOnCall: false } : {}),
+      };
+    });
+
+    const { saveScrapeJob } = await import("@/lib/scraper/storage");
+    await saveScrapeJob(job);
+
+    return Response.json(
+      { updatedCount, properties: job.properties },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  } catch {
+    return Response.json({ error: "Could not update scraped property prices." }, { status: 400 });
+  }
+}
+
 export async function DELETE(request: Request) {
   const { error } = await guard(["ADMIN"]);
   if (error) return error;

@@ -1,6 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import { listingToProperty } from "@/lib/listing-property";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   const topByCity = await prisma.$queryRaw<Array<{ id: string }>>`
     SELECT DISTINCT ON (LOWER(BTRIM("city"))) "id"
@@ -24,7 +26,7 @@ export async function GET() {
     orderedListings.map(listingToProperty),
     {
       headers: {
-        "Cache-Control": "public, max-age=30, s-maxage=60, stale-while-revalidate=300",
+        "Cache-Control": "no-store",
       },
     }
   );

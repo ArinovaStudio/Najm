@@ -6,7 +6,7 @@ import { queryListingsPage } from "@/lib/listings-query";
 export const dynamic = "force-dynamic";
 
 // Public data can be cached briefly. Admin responses include drafts, so they must never be shared.
-const PUBLIC_CACHE = "public, max-age=30, s-maxage=60, stale-while-revalidate=300";
+const PUBLIC_CACHE = "no-store";
 const cacheHeaders = (isAdmin: boolean) => ({
   "Cache-Control": isAdmin ? "private, no-store" : PUBLIC_CACHE,
 });

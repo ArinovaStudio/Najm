@@ -20,7 +20,7 @@ export async function GET(request: Request) {
     return Response.json(
       results.items.filter((listing) => listing.featured),
       {
-        headers: { "Cache-Control": "public, max-age=30, s-maxage=60, stale-while-revalidate=300" },
+        headers: { "Cache-Control": "no-store" },
       },
     );
   }
@@ -32,6 +32,6 @@ export async function GET(request: Request) {
 
   // return Response.json(listings.map(listingToProperty));
   return Response.json(listings.map(listingToProperty), {
-    headers: { "Cache-Control": "public, max-age=30, s-maxage=60, stale-while-revalidate=300" },
+    headers: { "Cache-Control": "no-store" },
   });
 }

@@ -5,6 +5,7 @@ import {
   Eye,
   LoaderCircle,
   Pencil,
+  PhoneCall,
   Plus,
   RotateCcw,
   Search,
@@ -14,7 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
-import { TYPES, formatCurrency } from "@/data/properties";
+import { TYPES, formatCurrency, getPriceOnCallLabel, isPriceOnCall } from "@/data/properties";
 import { useAdmin, type AdminProperty } from "@/lib/admin-store";
 import { PageHeader, Panel } from "@/components/admin/AdminShell";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
@@ -41,7 +42,7 @@ type LocationRow = {
 
 const PRICE_PRESETS = [
   { label: "Any price", value: "" },
-  { label: "Price on request (0)", value: "0-0" },
+  { label: "Get price on call (0)", value: "0-0" },
   { label: "Under 1M", value: "1-999999" },
   { label: "1M – 3M", value: "1000000-3000000" },
   { label: "3M – 5M", value: "3000000-5000000" },
@@ -686,9 +687,16 @@ function PropertiesAdmin() {
                 </div>
                 <div className="p-3">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <p className="text-xl font-medium">
-                      {p.price > 0 ? formatCurrency(p.price, p.currencyCode) : "Price on request"}
-                    </p>
+                    {isPriceOnCall(p) ? (
+                      <p className="inline-flex items-center gap-1.5 text-base font-medium text-primary">
+                        <PhoneCall className="h-4 w-4 shrink-0" />
+                        {getPriceOnCallLabel(p)}
+                      </p>
+                    ) : (
+                      <p className="text-xl font-medium">
+                        {formatCurrency(p.price, p.currencyCode)}
+                      </p>
+                    )}
                     {p.details?.state && (
                       <span className="rounded-full bg-cream px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
                         {p.details.state}

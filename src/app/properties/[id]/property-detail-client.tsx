@@ -31,7 +31,13 @@ import {
   Star,
   Trees,
 } from "lucide-react";
-import { formatCurrency, formatSAR, propertyDetails } from "@/data/properties";
+import {
+  formatCurrency,
+  formatSAR,
+  getPriceOnCallLabel,
+  isPriceOnCall,
+  propertyDetails,
+} from "@/data/properties";
 import { buildBrochureHtml } from "@/lib/brochure-template";
 import { EnquiryForm } from "@/components/site/EnquiryForm";
 import { PropertyCard } from "@/components/site/PropertyCard";
@@ -281,6 +287,10 @@ export default function PropertyDetailClient({ initialProperty }: { initialPrope
 
   useEffect(() => {
     let cancelled = false;
+    if (isPriceOnCall(p)) {
+      setUsdPrice(null);
+      return;
+    }
     const currency = (p.currencyCode || "SAR").toUpperCase();
     if (currency === "USD") {
       setUsdPrice(p.price);
@@ -495,17 +505,25 @@ export default function PropertyDetailClient({ initialProperty }: { initialPrope
                   </span>
                 </div>
                 <p className="mt-1.5 text-2xl font-bold tracking-tight text-primary sm:text-[28px]">
-                  {formatCurrency(p.price, p.currencyCode)}
+                  {isPriceOnCall(p)
+                    ? getPriceOnCallLabel(p)
+                    : formatCurrency(p.price, p.currencyCode)}
                 </p>
-                <p className="mt-1 text-xs text-muted-foreground" aria-live="polite">
-                  {usdPrice !== null
-                    ? `Approx. ${new Intl.NumberFormat("en-US", {
-                        style: "currency",
-                        currency: "USD",
-                        maximumFractionDigits: 0,
-                      }).format(usdPrice)} USD`
-                    : "Approx. USD conversion unavailable"}
-                </p>
+                {!isPriceOnCall(p) ? (
+                  <p className="mt-1 text-xs text-muted-foreground" aria-live="polite">
+                    {usdPrice !== null
+                      ? `Approx. ${new Intl.NumberFormat("en-US", {
+                          style: "currency",
+                          currency: "USD",
+                          maximumFractionDigits: 0,
+                        }).format(usdPrice)} USD`
+                      : "Approx. USD conversion unavailable"}
+                  </p>
+                ) : (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Contact our advisor for pricing and availability.
+                  </p>
+                )}
                 <PaymentSummary p={p} className="mt-3" />
               </div>
 
@@ -643,14 +661,19 @@ export default function PropertyDetailClient({ initialProperty }: { initialPrope
                       <div className="rounded-xl bg-white p-4">
                         <p className="text-xs text-muted-foreground">Property price</p>
                         <p className="mt-1 text-xl font-semibold text-primary sm:text-2xl">
-                          {formatSAR(p.price)}
+                          {isPriceOnCall(p)
+                            ? getPriceOnCallLabel(p)
+                            : formatCurrency(p.price, p.currencyCode)}
                         </p>
                       </div>
-                      {downPaymentStage ? (
+                      {downPaymentStage && !isPriceOnCall(p) ? (
                         <div className="rounded-xl bg-white p-4">
                           <p className="text-xs text-muted-foreground">Initial down payment</p>
                           <p className="mt-1 text-xl font-semibold text-primary sm:text-2xl">
-                            {formatSAR((p.price * downPaymentStage.percentage) / 100)}
+                            {formatCurrency(
+                              (p.price * downPaymentStage.percentage) / 100,
+                              p.currencyCode,
+                            )}
                           </p>
                         </div>
                       ) : null}
@@ -684,9 +707,9 @@ export default function PropertyDetailClient({ initialProperty }: { initialPrope
                           <div key={`${label}-${index}`} className="rounded-xl bg-white p-3.5">
                             <p className="text-base font-semibold text-primary">{value}</p>
                             <p className="mt-0.5 text-xs font-medium text-foreground">{label}</p>
-                            {percentage > 0 ? (
+                            {percentage > 0 && !isPriceOnCall(p) ? (
                               <p className="mt-0.5 text-[11px] text-muted-foreground">
-                                {formatSAR((p.price * percentage) / 100)}
+                                {formatCurrency((p.price * percentage) / 100, p.currencyCode)}
                               </p>
                             ) : null}
                           </div>

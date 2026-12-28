@@ -34,10 +34,17 @@ export type Property = {
     floors?: string;
     handover?: string;
     projectName?: string;
+    priceOnCall?: boolean;
+    priceLabel?: string;
     plan?: [string, string][];
     rooms?: [string, string][];
     bathrooms?: [string, string][];
-    floorPlans?: { floor: number; image: string; rooms: [string, string][]; bathrooms: [string, string][] }[];
+    floorPlans?: {
+      floor: number;
+      image: string;
+      rooms: [string, string][];
+      bathrooms: [string, string][];
+    }[];
   };
   assignedAgent?: {
     id: string;
@@ -84,6 +91,15 @@ export const formatCurrency = (n: number, currencyCode = "SAR") => {
 };
 
 export const formatSAR = (n: number) => formatCurrency(n, "SAR");
+
+export const isPriceOnCall = (p: {
+  price: number;
+  details?: { priceOnCall?: boolean | undefined } | undefined;
+}) => Boolean(p.details?.priceOnCall) || !(p.price > 0);
+
+export const getPriceOnCallLabel = (p: {
+  details?: { priceLabel?: string | undefined } | undefined;
+}) => p.details?.priceLabel?.trim() || "Get price on call";
 
 const amen = [
   "Private pool",
@@ -392,10 +408,9 @@ export function propertyDetails(p: Property) {
       ["Airport", `${(seed % 15) + 18} min`],
       ["Mosque", "2 min"],
     ],
-    plan:
-      p.details?.plan
-        ? p.details.plan
-        : p.status === "Off-plan"
+    plan: p.details?.plan
+      ? p.details.plan
+      : p.status === "Off-plan"
         ? [
             ["Down payment", "10%"],
             ["During Construction", "50%"],

@@ -17,7 +17,12 @@ import {
 const hero = "/images/heroanother.jpeg";
 const heroCut = "/images/hero2-cut.png";
 import { GigaProjects, WhyNajm } from "@/components/site/HomeSections";
-import { type Property, formatCurrency } from "@/data/properties";
+import {
+  type Property,
+  formatCurrency,
+  getPriceOnCallLabel,
+  isPriceOnCall,
+} from "@/data/properties";
 import type { AdminProperty } from "@/lib/admin-store";
 import type { HomeSearchOptions } from "@/lib/home-search-options";
 // import { CATEGORY_GROUPS, PROPERTY_CATEGORIES } from "@/lib/home-search-options";
@@ -881,7 +886,7 @@ function Home() {
                   <p className="text-4xl font-medium tracking-tight text-primary">{p.investment!.yield}%</p>
                   <p className="text-sm text-muted-foreground">Est. annual yield · {p.investment!.label}</p>
                   <p className="mt-3 text-lg font-medium">{p.title}</p>
-                  <p className="text-sm text-muted-foreground">{formatCurrency(p.price, p.currencyCode)} · {p.city}</p>
+                  <p className="text-sm text-muted-foreground">{isPriceOnCall(p) ? getPriceOnCallLabel(p) : formatCurrency(p.price, p.currencyCode)} · {p.city}</p>
                   <p className="mt-1 text-sm text-muted-foreground">
                     Est. rent {formatCurrency(p.details?.annualRent ?? 0, p.currencyCode)}/yr
                     {p.details?.priceGrowth5yr != null && <> · {p.details.priceGrowth5yr}% 5-yr growth</>}

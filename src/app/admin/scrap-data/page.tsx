@@ -20,6 +20,7 @@ import {
   LoaderCircle,
   MapPin,
   Maximize2,
+  PhoneCall,
   Search,
   Settings2,
   Trash2,
@@ -115,6 +116,8 @@ export default function ScrapDataPage() {
   const [updateExisting, setUpdateExisting] = useState(true);
   const [importing, setImporting] = useState(false);
   const [updatingStatus, setUpdatingStatus] = useState<string | null>(null);
+  const [updatingPriceId, setUpdatingPriceId] = useState<string | null>(null);
+  const [manualPrices, setManualPrices] = useState<Record<string, string>>({});
   const [importSummary, setImportSummary] = useState<ImportSummary | null>(null);
   const [detailProperty, setDetailProperty] = useState<ScrapedProperty | null>(null);
 
@@ -365,6 +368,51 @@ export default function ScrapDataPage() {
       setUpdatingStatus(null);
     }
   }
+
+  async function updateScrapedPrice(
+    tempIds: string[],
+    payload: { price?: number; priceOnCall?: boolean; priceLabel?: string },
+    busyKey: string,
+  ) {
+    if (!activeJob || tempIds.length === 0) return;
+    setUpdatingPriceId(busyKey);
+    try {
+      const res = await fetch("/api/admin/scrape", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jobId: activeJob.id, tempIds, ...payload }),
+      });
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.error ?? "Could not update price.");
+      setActiveJob((prev) =>
+        prev ? { ...prev, properties: body.properties as ScrapedProperty[] } : prev,
+      );
+      if (!payload.priceOnCall && tempIds.length === 1 && tempIds[0]) {
+        const key = tempIds[0];
+        setManualPrices((prev) => {
+          const next = { ...prev };
+          delete next[key];
+          return next;
+        });
+      }
+      toast.success(
+        payload.priceOnCall
+          ? `Set ${body.updatedCount} ${body.updatedCount === 1 ? "property" : "properties"} to "${payload.priceLabel || "Get best price on call"}".`
+          : "Price updated and saved to JSON.",
+      );
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not update price.");
+    } finally {
+      setUpdatingPriceId(null);
+    }
+  }
+
+  const zeroPriceTempIds = useMemo(() => {
+    if (!activeJob) return [];
+    return activeJob.properties
+      .filter((p) => !p.priceOnCall && !(p.price != null && p.price > 0))
+      .map((p) => p.tempId);
+  }, [activeJob]);
 
   const importedByTempId = useMemo(() => {
     const map = new Map<string, { slug: string; status: "LIVE" | "DRAFT" | "PAUSED" }>();
@@ -923,6 +971,42 @@ export default function ScrapDataPage() {
             </Panel>
           )}
 
+          {/* Zero-price bulk helper banner */}
+          {zeroPriceTempIds.length > 0 && (
+            <Panel className="border border-amber-200 !bg-amber-50/80 !p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="flex items-center gap-2 text-sm text-amber-950">
+                  <PhoneCall className="h-4 w-4 shrink-0 text-amber-700" />
+                  <span>
+                    <strong>{zeroPriceTempIds.length}</strong>{" "}
+                    {zeroPriceTempIds.length === 1 ? "property has" : "properties have"} price{" "}
+                    <strong>0</strong>. Enter a price manually on each card or set them to call for
+                    price.
+                  </span>
+                </p>
+                <button
+                  type="button"
+                  disabled={updatingPriceId !== null}
+                  onClick={() =>
+                    void updateScrapedPrice(
+                      zeroPriceTempIds,
+                      { priceOnCall: true, priceLabel: "Get best price on call" },
+                      "ALL_ON_CALL",
+                    )
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-full bg-amber-700 px-4 py-2 text-xs font-medium text-white hover:bg-amber-800 disabled:opacity-60"
+                >
+                  {updatingPriceId === "ALL_ON_CALL" ? (
+                    <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <PhoneCall className="h-3.5 w-3.5" />
+                  )}
+                  Set all to &ldquo;Get best price on call&rdquo;
+                </button>
+              </div>
+            </Panel>
+          )}
+
           {/* Action Toolbar */}
           <Panel className="!p-4">
             <div className="flex flex-wrap items-center justify-between gap-4">
@@ -1120,11 +1204,18 @@ export default function ScrapDataPage() {
 
                     <div className="flex flex-1 flex-col p-3">
                       <div className="flex flex-wrap items-baseline justify-between gap-2">
-                        <p className="text-lg font-semibold">
-                          {prop.price != null && prop.price > 0
-                            ? formatCurrency(prop.price, displayCurrency)
-                            : "Price on request"}
-                        </p>
+                        {prop.priceOnCall ? (
+                          <p className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary">
+                            <PhoneCall className="h-4 w-4 shrink-0" />
+                            {prop.priceLabel?.trim() || "Get best price on call"}
+                          </p>
+                        ) : prop.price != null && prop.price > 0 ? (
+                          <p className="text-lg font-semibold">
+                            {formatCurrency(prop.price, displayCurrency)}
+                          </p>
+                        ) : (
+                          <p className="text-base font-semibold text-amber-700">Price: 0</p>
+                        )}
                         <div className="flex gap-1.5 text-[11px] font-medium">
                           <span className="rounded-full bg-cream px-2 py-0.5">
                             {prop.listingType}
@@ -1132,6 +1223,98 @@ export default function ScrapDataPage() {
                           <span className="rounded-full bg-cream px-2 py-0.5">{prop.status}</span>
                         </div>
                       </div>
+
+                      {prop.priceOnCall ? (
+                        <div className="mt-2 flex items-center gap-2 rounded-xl bg-primary/5 p-2">
+                          <input
+                            type="number"
+                            min={1}
+                            inputMode="numeric"
+                            value={manualPrices[prop.tempId] ?? ""}
+                            onChange={(e) =>
+                              setManualPrices((prev) => ({
+                                ...prev,
+                                [prop.tempId]: e.target.value,
+                              }))
+                            }
+                            placeholder={`Set price (${displayCurrency})`}
+                            className="h-8 min-w-0 flex-1 rounded-full border border-border bg-background px-3 text-xs outline-none focus:border-primary"
+                          />
+                          <button
+                            type="button"
+                            disabled={
+                              updatingPriceId !== null || !(Number(manualPrices[prop.tempId]) > 0)
+                            }
+                            onClick={() =>
+                              void updateScrapedPrice(
+                                [prop.tempId],
+                                { price: Number(manualPrices[prop.tempId]), priceOnCall: false },
+                                prop.tempId,
+                              )
+                            }
+                            className="h-8 shrink-0 rounded-full bg-background px-3 text-xs font-medium text-foreground ring-1 ring-border hover:bg-cream disabled:opacity-50"
+                          >
+                            Save
+                          </button>
+                        </div>
+                      ) : !(prop.price != null && prop.price > 0) ? (
+                        <div className="mt-2 space-y-2 rounded-xl border border-amber-200 bg-amber-50/80 p-2.5">
+                          <p className="text-[11px] font-medium text-amber-900">
+                            No price found — choose an option:
+                          </p>
+                          <div className="flex items-center gap-1.5">
+                            <input
+                              type="number"
+                              min={1}
+                              inputMode="numeric"
+                              value={manualPrices[prop.tempId] ?? ""}
+                              onChange={(e) =>
+                                setManualPrices((prev) => ({
+                                  ...prev,
+                                  [prop.tempId]: e.target.value,
+                                }))
+                              }
+                              placeholder={`Price (${displayCurrency})`}
+                              className="h-8 min-w-0 flex-1 rounded-full border border-amber-300 bg-background px-3 text-xs outline-none focus:border-primary"
+                            />
+                            <button
+                              type="button"
+                              disabled={
+                                updatingPriceId !== null || !(Number(manualPrices[prop.tempId]) > 0)
+                              }
+                              onClick={() =>
+                                void updateScrapedPrice(
+                                  [prop.tempId],
+                                  { price: Number(manualPrices[prop.tempId]), priceOnCall: false },
+                                  prop.tempId,
+                                )
+                              }
+                              className="h-8 shrink-0 rounded-full bg-background px-3 text-xs font-medium text-foreground ring-1 ring-amber-300 hover:bg-cream disabled:opacity-50"
+                            >
+                              Save
+                            </button>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={updatingPriceId !== null}
+                            onClick={() =>
+                              void updateScrapedPrice(
+                                [prop.tempId],
+                                { priceOnCall: true, priceLabel: "Get best price on call" },
+                                prop.tempId,
+                              )
+                            }
+                            className="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-full bg-primary px-3 text-xs font-medium text-primary-foreground hover:bg-ink disabled:opacity-60"
+                          >
+                            {updatingPriceId === prop.tempId ? (
+                              <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <PhoneCall className="h-3.5 w-3.5" />
+                            )}
+                            Get best price on call
+                          </button>
+                        </div>
+                      ) : null}
 
                       {differsCurrency && convertCurrency && (
                         <p className="mt-0.5 text-[11px] text-amber-700">
@@ -1300,12 +1483,14 @@ export default function ScrapDataPage() {
               <div>
                 <p className="text-xs text-muted-foreground">Price</p>
                 <p className="font-semibold">
-                  {detailProperty.price != null && detailProperty.price > 0
-                    ? formatCurrency(
-                        detailProperty.price,
-                        detailProperty.currency ?? targetCurrency,
-                      )
-                    : "N/A"}
+                  {detailProperty.priceOnCall
+                    ? detailProperty.priceLabel?.trim() || "Get best price on call"
+                    : detailProperty.price != null && detailProperty.price > 0
+                      ? formatCurrency(
+                          detailProperty.price,
+                          detailProperty.currency ?? targetCurrency,
+                        )
+                      : "Price: 0 (not set)"}
                 </p>
               </div>
               <div>
