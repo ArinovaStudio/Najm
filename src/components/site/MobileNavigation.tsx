@@ -1,5 +1,6 @@
 "use client";
 
+import { SiteLogo } from "@/components/site/SiteLogo";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -122,9 +123,7 @@ export function MobileNavigation({
       <div className="flex min-h-full flex-col bg-[radial-gradient(ellipse_at_top_right,var(--cream),transparent_52%)] px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] sm:px-8">
         <div className="mx-auto flex w-full max-w-xl flex-1 flex-col">
           <div className="flex items-center justify-between border-b border-border pb-4">
-            <span className="text-xl font-medium tracking-tight">
-              <span className="text-primary">Najm</span> Estates
-            </span>
+            <SiteLogo className="h-11" />
             <button
               type="button"
               onClick={onClose}

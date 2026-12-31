@@ -1,4 +1,6 @@
 "use client";
+import { SiteLogo } from "@/components/site/SiteLogo";
+
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -122,9 +124,10 @@ export function Nav() {
             event.preventDefault();
             navigateWithLoader("/");
           }}
-          className="relative z-10 flex shrink-0 items-baseline text-lg font-medium tracking-tight text-foreground"
+          aria-label="Najm Estate home"
+          className="relative z-10 flex shrink-0 items-center"
         >
-          <span className="font-display text-xl text-primary sm:text-2xl">Najm</span>&nbsp;Estates
+          <SiteLogo className="h-10 sm:h-12" />
         </Link>
         <div className="relative z-10 hidden min-w-0 items-center gap-1.5 xl:flex">
           <Link
@@ -585,7 +588,7 @@ export function Footer() {
           <div className="grid gap-12 lg:grid-cols-[1.2fr_2fr]">
             <div>
               <Link href="/" className="text-3xl font-semibold tracking-tight">
-                Najm<span className="fancy !text-primary"> Estate</span>
+                <SiteLogo className="h-16" />
               </Link>
               <p className="mt-4 max-w-sm text-ink-foreground/60">
                 Curated residences and investment opportunities across the Kingdom.
@@ -684,12 +687,6 @@ export function Footer() {
             </button>
           </div>
         </div>
-        <p
-          className="pointer-events-none -mb-[0.22em] select-none text-center leading-none"
-          style={{ fontSize: "clamp(5rem, 19vw, 18rem)" }}
-        >
-          <span className="fancy !text-primary">Najm</span>
-        </p>
       </div>
     </footer>
   );

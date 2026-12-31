@@ -1,4 +1,6 @@
 "use client";
+import { SiteLogo } from "@/components/site/SiteLogo";
+
 
 import { useState } from "react";
 import { signIn } from "next-auth/react";
@@ -26,7 +28,7 @@ export default function AdminLogin() {
           setSubmitting(false);
         }
       }}>
-        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary text-xl text-primary-foreground">N</span>
+        <SiteLogo className="h-12" />
         <h1 className="mt-8 text-4xl font-medium tracking-tight">Staff <span className="fancy">sign in</span></h1>
         <p className="mt-2 text-muted-foreground">Najm Estate admin panel</p>
         <div className="mt-8 flex flex-col gap-3">

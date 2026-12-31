@@ -1,5 +1,6 @@
 "use client";
 
+import { SiteLogo } from "@/components/site/SiteLogo";
 import { type ReactNode, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -110,9 +111,7 @@ function AppSidebar() {
     <Sidebar collapsible="icon">
       <SidebarHeader className="px-3 py-5">
         <Link href="/admin" className="flex items-center gap-2 text-xl font-medium tracking-tight">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
-            N
-          </span>
+          <SiteLogo className="h-9 shrink-0" />
           {!collapsed && (
             <span>
               Najm <span className="text-muted-foreground">Admin</span>
